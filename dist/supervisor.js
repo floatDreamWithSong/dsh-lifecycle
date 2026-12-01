@@ -2022,6 +2022,16 @@ var require_semver2 = __commonJS({
 import http from "node:http";
 import { readFile as readFile2, chmod } from "node:fs/promises";
 
+// src/supervisor/launchd.js
+import net from "node:net";
+import os from "node:os";
+function localHealthHost(host) {
+  if (!net.isIP(host) || host.includes("%") || !Object.values(os.networkInterfaces()).flat().some((entry) => entry.address === host)) {
+    throw new Error("Health host must be a local interface IP address");
+  }
+  return host;
+}
+
 // src/supervisor/controller.js
 import { readFile, mkdir, rename, chown } from "node:fs/promises";
 import path2 from "node:path";
@@ -2046,7 +2056,7 @@ async function publishedVersion(channel, fetcher = fetch) {
 
 // src/supervisor/windows.js
 import path from "node:path";
-import net from "node:net";
+import net2 from "node:net";
 function windowsSystemTool(name, root = process.env.SystemRoot) {
   if (!["schtasks.exe", "icacls.exe", "whoami.exe", "powershell.exe"].includes(name) || !root || !/^[A-Za-z]:\\/.test(root)) throw new Error("Invalid Windows system tool");
   if (name === "powershell.exe") return path.win32.join(root, "System32", "WindowsPowerShell", "v1.0", name);
@@ -2057,7 +2067,7 @@ async function windowsPortsClosed(healthUrl) {
   const port = Number(url.port);
   if (url.hostname !== "127.0.0.1" || url.protocol !== "http:" || port < 1 || port > 65534) throw new Error("Invalid Windows Harness health URL");
   const closed = await Promise.all([port, port + 1].map((candidate) => new Promise((resolve, reject) => {
-    const socket = net.connect({ host: "127.0.0.1", port: candidate });
+    const socket = net2.connect({ host: "127.0.0.1", port: candidate });
     socket.setTimeout(1500, () => {
       socket.destroy();
       reject(new Error("Windows Harness stop probe timed out"));
@@ -2307,9 +2317,9 @@ async function readJson(req) {
 }
 
 // src/utils/power-paths.js
-import os from "node:os";
+import os2 from "node:os";
 import path3 from "node:path";
-function powerPaths(platform = process.platform, home = os.homedir(), localAppData = process.platform === "win32" ? process.env.LOCALAPPDATA : void 0) {
+function powerPaths(platform = process.platform, home = os2.homedir(), localAppData = process.platform === "win32" ? process.env.LOCALAPPDATA : void 0) {
   if (platform === "win32") {
     const local = localAppData || path3.win32.join(home, "AppData", "Local");
     const root2 = path3.win32.join(local, "dsh-lifecycle");
@@ -2321,7 +2331,7 @@ function powerPaths(platform = process.platform, home = os.homedir(), localAppDa
 
 // src/utils/unix-socket.js
 import { lstat, unlink } from "node:fs/promises";
-import net2 from "node:net";
+import net3 from "node:net";
 async function prepareSocket(socketPath) {
   let stat;
   try {
@@ -2332,7 +2342,7 @@ async function prepareSocket(socketPath) {
   }
   if (!stat.isSocket() || stat.uid !== process.getuid()) throw new Error("Refusing to replace an unowned or non-socket controller path");
   await new Promise((resolve, reject) => {
-    const socket = net2.connect(socketPath);
+    const socket = net3.connect(socketPath);
     socket.setTimeout(2e3, () => {
       socket.destroy();
       reject(new Error("Controller socket probe timed out"));
@@ -2372,7 +2382,11 @@ if (config.backend === "launchd") {
 } else if (config.backend && config.backend !== "systemd") throw new Error("Unsupported power backend");
 else if (!/^[a-zA-Z0-9_.@-]+\.service$/.test(config.service)) throw new Error("Invalid systemd unit");
 if (!["latest", "next", "alpha"].includes(config.channel)) throw new Error("Invalid release channel");
-if (!config.healthUrl.startsWith("http://127.0.0.1:")) throw new Error("Health URL must use loopback");
+if (config.backend === "launchd") {
+  const url = new URL(config.healthUrl);
+  if (url.protocol !== "http:" || url.username || url.password) throw new Error("Invalid launchd health URL");
+  localHealthHost(url.hostname.replace(/^\[|\]$/g, ""));
+} else if (!config.healthUrl.startsWith("http://127.0.0.1:")) throw new Error("Health URL must use loopback");
 var control = new Controller(config);
 var server = http.createServer(async (req, res) => {
   try {

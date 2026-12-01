@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { readFile, chmod } from 'node:fs/promises';
+import { localHealthHost } from './launchd.js';
 import { Controller } from './controller.js';
 import { json, readJson } from '../utils/http.js';
 import { powerPaths } from '../utils/power-paths.js';
@@ -21,7 +22,11 @@ if (config.backend === 'launchd') {
 } else if (config.backend && config.backend !== 'systemd') throw new Error('Unsupported power backend');
 else if (!/^[a-zA-Z0-9_.@-]+\.service$/.test(config.service)) throw new Error('Invalid systemd unit');
 if (!['latest', 'next', 'alpha'].includes(config.channel)) throw new Error('Invalid release channel');
-if (!config.healthUrl.startsWith('http://127.0.0.1:')) throw new Error('Health URL must use loopback');
+if (config.backend === 'launchd') {
+  const url = new URL(config.healthUrl);
+  if (url.protocol !== 'http:' || url.username || url.password) throw new Error('Invalid launchd health URL');
+  localHealthHost(url.hostname.replace(/^\[|\]$/g, ''));
+} else if (!config.healthUrl.startsWith('http://127.0.0.1:')) throw new Error('Health URL must use loopback');
 const control = new Controller(config);
 const server = http.createServer(async (req, res) => {
   try {

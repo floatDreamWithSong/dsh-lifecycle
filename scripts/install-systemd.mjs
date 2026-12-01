@@ -3,7 +3,8 @@ import { parseArgs } from 'node:util';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, copyFileSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import path from 'node:path';
+import http from 'node:http';
+import { setTimeout as pause } from 'node:timers/promises';
 
 if (process.getuid?.() !== 0) throw new Error('Run this installer as root on the systemd host');
 const { values: v } = parseArgs({ options: {
@@ -50,5 +51,27 @@ ProtectHome=read-only
 WantedBy=multi-user.target
 `);
 execFileSync('/usr/bin/systemctl', ['daemon-reload']);
-execFileSync('/usr/bin/systemctl', ['enable', '--now', 'dsh-lifecycle.service'], { stdio: 'inherit' });
+execFileSync('/usr/bin/systemctl', ['enable', 'dsh-lifecycle.service'], { stdio: 'inherit' });
+// On reinstall, systemctl enable --now leaves the old controller process alive.
+execFileSync('/usr/bin/systemctl', ['restart', 'dsh-lifecycle.service'], { stdio: 'inherit' });
+// A simple unit becomes active before its private socket accepts requests.
+const deadline = Date.now() + 15000;
+for (;;) {
+  try {
+    await new Promise((resolve, reject) => {
+      const req = http.get({ socketPath: config.socket, path: '/health', signal: AbortSignal.timeout(1500) }, res => {
+        res.resume();
+        if (res.statusCode === 200) resolve();
+        else reject(new Error('Controller health returned HTTP ' + res.statusCode));
+      });
+      req.on('error', reject);
+    });
+    break;
+  } catch (error) {
+    if (!['ENOENT', 'ECONNREFUSED'].includes(error.code) || Date.now() >= deadline) {
+      throw new Error('Controller did not become ready; check journalctl -u dsh-lifecycle.service', { cause: error });
+    }
+    await pause(250);
+  }
+}
 console.log('Installed independent supervisor. Install the plugin in the web profile and restart Harness.');

@@ -66,8 +66,10 @@ sudo node "$lifecycle_dir/scripts/install-systemd.mjs" \
   --npm /usr/local/bin/npm \
   --health-url http://127.0.0.1:3080/login \
   --channel latest
-sudo systemctl restart dsh-lifecycle.service
 sudo systemctl restart deepseek-harness.service
+
+# 页面关机后，手动重新启动
+sudo systemctl start deepseek-harness.service
 ```
 
 路径必须已存在。`--install-root` 指包含 `node_modules/@deepseek-ai/dsh` 的目录，不是本插件源码目录。该安装方式针对 npm 管理的 Harness 安装；其他包管理器、只读镜像或自定义启动方式需先验证兼容性。
@@ -95,7 +97,7 @@ node "$lifecycle_dir/scripts/install-launchd.mjs" \
   -- "$(command -v node)" --import tsx/esm apps/cli/src/bin.ts web --no-open
 ```
 
-这会托管原来的启动命令，之后从页面重启，无需保持终端打开。请勿再同时执行 `pnpm dsh web` 占用相同端口。自定义端口时，安装器的 `--port` 和启动命令中的 `--port` 必须一致；使用自定义 `DSH_HOME` 时，在运行安装器前设置该变量。
+这会托管原来的启动命令，之后从页面重启，无需保持终端打开。请勿再同时执行 `pnpm dsh web` 占用相同端口。网关仅监听特定本机 IP 时，可用 `--health-host` 指定该地址（例如 `::1`）。自定义端口时，安装器的 `--port` 和启动命令中的 `--port` 必须一致；使用自定义 `DSH_HOME` 时，在运行安装器前设置该变量。
 
 源码构建显示当前版本，保留重启与停止，隐藏更新操作；不会自动拉取 Git、更改分支或覆盖源码。更新源码后可从页面重新启动。npm 管理的独立 Harness 安装可以用 `--install-root /绝对安装目录 --npm /绝对路径/npm` 替代 `--source-manifest`，启动命令需指向该安装目录中的 CLI；此模式支持更新及失败回滚。不要把全局共享的 npm 前缀作为安装目录。
 

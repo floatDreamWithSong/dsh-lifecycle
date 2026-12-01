@@ -1,4 +1,12 @@
 // src/supervisor/launchd.js
+import net from "node:net";
+import os from "node:os";
+function localHealthHost(host) {
+  if (!net.isIP(host) || host.includes("%") || !Object.values(os.networkInterfaces()).flat().some((entry) => entry.address === host)) {
+    throw new Error("Health host must be a local interface IP address");
+  }
+  return host;
+}
 function launchAgentPlist({ label, command, cwd, environment, log, keepAlive = false }) {
   if (!/^[a-zA-Z0-9_.-]+$/.test(label) || !Array.isArray(command) || !command[0]?.startsWith("/")) throw new Error("Invalid LaunchAgent target");
   const xml = (value) => String(value).replace(/[<>&"']/g, (char) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[char]);
@@ -18,5 +26,6 @@ function launchAgentPlist({ label, command, cwd, environment, log, keepAlive = f
 `;
 }
 export {
-  launchAgentPlist
+  launchAgentPlist,
+  localHealthHost
 };

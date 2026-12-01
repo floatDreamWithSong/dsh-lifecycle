@@ -1,3 +1,14 @@
+import net from 'node:net';
+import os from 'node:os';
+
+/** Limit a launchd health check to a numeric address on this Mac. */
+export function localHealthHost(host) {
+  if (!net.isIP(host) || host.includes('%') || !Object.values(os.networkInterfaces()).flat().some(entry => entry.address === host)) {
+    throw new Error('Health host must be a local interface IP address');
+  }
+  return host;
+}
+
 /** Serialize a per-user LaunchAgent with explicit argv and no shell evaluation. */
 export function launchAgentPlist({ label, command, cwd, environment, log, keepAlive = false }) {
   if (!/^[a-zA-Z0-9_.-]+$/.test(label) || !Array.isArray(command) || !command[0]?.startsWith('/')) throw new Error('Invalid LaunchAgent target');

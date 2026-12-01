@@ -57,14 +57,26 @@ export function apply(ctx) {
           const health = await control('GET', '/health');
           return json(res, 200, { ...health, instanceId });
         }
-        if (path === BASE + '/status' && req.method === 'GET') {
+        const refresh = path === BASE + '/refresh' && req.method === 'POST';
+        if (refresh || (path === BASE + '/status' && req.method === 'GET')) {
+          if (refresh && !authorizedAction(req, csrf)) return json(res, 403, { error: 'Invalid CSRF token' });
           try {
-            const status = await control('GET', '/status');
+            const status = refresh ? await control('POST', '/refresh', {}) : await control('GET', '/status');
             return json(res, 200, { ...status, installed: true, instanceId, csrf });
           } catch (error) {
-            if (!['ENOENT', 'ECONNREFUSED'].includes(error.code) || process.platform !== 'win32') throw error;
+            // Both initial status and manual refresh must reflect a missing or stopped controller.
+            if (!['ENOENT', 'ECONNREFUSED'].includes(error.code)) {
+              // A version lookup can fail while the service manager is still available.
+              const health = await control('GET', '/health');
+              return json(res, 200, { ...health, installed: true, checkError: error.message, instanceId, csrf });
+            }
+            const guidance = {
+              darwin: '未连接到电源控制服务。请检查当前用户的 launchd 服务；首次配置请按部署说明运行 scripts/install-launchd.mjs。',
+              linux: '未连接到电源控制服务。请检查 dsh-lifecycle.service；首次配置请按部署说明运行 scripts/install-systemd.mjs。',
+              win32: setupAvailable ? '启用后会自动配置当前用户的后台服务，并重新启动一次。正在运行的任务会中断。' : '当前启动器不支持自动托管，请使用 Windows Web CLI 启动。',
+            };
             return json(res, 200, { installed: false, setupAvailable, instanceId, csrf,
-              setupReason: setupAvailable ? '启用后会自动配置当前用户的后台服务，并重新启动一次。正在运行的任务会中断。' : '当前启动器不支持自动托管，请使用 Windows Web CLI 启动。' });
+              setupReason: guidance[process.platform] || '当前平台未连接电源控制服务。' });
           }
         }
         if (path === BASE + '/setup' && req.method === 'POST') {
@@ -85,11 +97,6 @@ export function apply(ctx) {
             res.once('finish', () => { setTimeout(() => exit(0), 1200); });
             return json(res, 202, { ...operation, restartRequired: true });
           } finally { if (!handoff) installing = false; }
-        }
-        if (path === BASE + '/refresh' && req.method === 'POST') {
-          if (!authorizedAction(req, csrf)) return json(res, 403, { error: 'Invalid CSRF token' });
-          const status = await control('POST', '/refresh', {});
-          return json(res, 200, { ...status, instanceId, csrf });
         }
         if (path === BASE + '/action' && req.method === 'POST') {
           if (!authorizedAction(req, csrf)) return json(res, 403, { error: 'Invalid CSRF token' });

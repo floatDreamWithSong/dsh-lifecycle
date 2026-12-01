@@ -27,6 +27,28 @@ test('missing Windows power control can be enabled in the page with an explicit 
   await expect(page.getByTestId('conversation-content')).toBeVisible();
 });
 
+test('Unix power menu recovers after the administrator starts the controller', async ({ page, request }) => {
+  await reset(request); await login(page);
+  await page.route('**/api/dsh-lifecycle/power/status', route => route.fulfill({ json: {
+    installed: false, setupAvailable: false, setupReason: '请检查 dsh-lifecycle.service',
+  } }));
+  await page.route('**/api/dsh-lifecycle/power/session', route => route.fulfill({ json: { csrf: 'test-power-session' } }));
+  await page.route('**/api/dsh-lifecycle/power/refresh', route => route.fulfill({ json: { installed: true, current: '1.0.0' } }));
+  await page.getByRole('button', { name: '电源', exact: true }).click();
+  const restart = page.getByRole('menuitem', { name: /重新启动/ });
+  await expect(restart).toBeDisabled();
+  await expect(page.getByRole('menuitem', { name: /关机/ })).toBeDisabled();
+  const refresh = page.getByRole('button', { name: '刷新检测' });
+  await expect(page.getByRole('status')).toHaveText('请检查 dsh-lifecycle.service');
+  await expect(refresh).toBeEnabled();
+  await refresh.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: '查看部署说明' })).toBeFocused();
+  await refresh.click();
+  await expect(restart).toBeEnabled();
+  await expect(page.getByRole('menuitem', { name: /关机/ })).toBeEnabled();
+});
+
 test('Windows power menu warns that stopping the process tree interrupts active tasks', async ({ page, request }) => {
   await reset(request);await login(page);
   await page.route('**/api/dsh-lifecycle/power/status', route => route.fulfill({ json: {

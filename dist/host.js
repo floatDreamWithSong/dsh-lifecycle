@@ -179,18 +179,28 @@ function apply(ctx) {
           const health = await control("GET", "/health");
           return json(res, 200, { ...health, instanceId });
         }
-        if (path3 === BASE + "/status" && req.method === "GET") {
+        const refresh = path3 === BASE + "/refresh" && req.method === "POST";
+        if (refresh || path3 === BASE + "/status" && req.method === "GET") {
+          if (refresh && !authorizedAction(req, csrf)) return json(res, 403, { error: "Invalid CSRF token" });
           try {
-            const status = await control("GET", "/status");
+            const status = refresh ? await control("POST", "/refresh", {}) : await control("GET", "/status");
             return json(res, 200, { ...status, installed: true, instanceId, csrf });
           } catch (error) {
-            if (!["ENOENT", "ECONNREFUSED"].includes(error.code) || process.platform !== "win32") throw error;
+            if (!["ENOENT", "ECONNREFUSED"].includes(error.code)) {
+              const health = await control("GET", "/health");
+              return json(res, 200, { ...health, installed: true, checkError: error.message, instanceId, csrf });
+            }
+            const guidance = {
+              darwin: "\u672A\u8FDE\u63A5\u5230\u7535\u6E90\u63A7\u5236\u670D\u52A1\u3002\u8BF7\u68C0\u67E5\u5F53\u524D\u7528\u6237\u7684 launchd \u670D\u52A1\uFF1B\u9996\u6B21\u914D\u7F6E\u8BF7\u6309\u90E8\u7F72\u8BF4\u660E\u8FD0\u884C scripts/install-launchd.mjs\u3002",
+              linux: "\u672A\u8FDE\u63A5\u5230\u7535\u6E90\u63A7\u5236\u670D\u52A1\u3002\u8BF7\u68C0\u67E5 dsh-lifecycle.service\uFF1B\u9996\u6B21\u914D\u7F6E\u8BF7\u6309\u90E8\u7F72\u8BF4\u660E\u8FD0\u884C scripts/install-systemd.mjs\u3002",
+              win32: setupAvailable ? "\u542F\u7528\u540E\u4F1A\u81EA\u52A8\u914D\u7F6E\u5F53\u524D\u7528\u6237\u7684\u540E\u53F0\u670D\u52A1\uFF0C\u5E76\u91CD\u65B0\u542F\u52A8\u4E00\u6B21\u3002\u6B63\u5728\u8FD0\u884C\u7684\u4EFB\u52A1\u4F1A\u4E2D\u65AD\u3002" : "\u5F53\u524D\u542F\u52A8\u5668\u4E0D\u652F\u6301\u81EA\u52A8\u6258\u7BA1\uFF0C\u8BF7\u4F7F\u7528 Windows Web CLI \u542F\u52A8\u3002"
+            };
             return json(res, 200, {
               installed: false,
               setupAvailable,
               instanceId,
               csrf,
-              setupReason: setupAvailable ? "\u542F\u7528\u540E\u4F1A\u81EA\u52A8\u914D\u7F6E\u5F53\u524D\u7528\u6237\u7684\u540E\u53F0\u670D\u52A1\uFF0C\u5E76\u91CD\u65B0\u542F\u52A8\u4E00\u6B21\u3002\u6B63\u5728\u8FD0\u884C\u7684\u4EFB\u52A1\u4F1A\u4E2D\u65AD\u3002" : "\u5F53\u524D\u542F\u52A8\u5668\u4E0D\u652F\u6301\u81EA\u52A8\u6258\u7BA1\uFF0C\u8BF7\u4F7F\u7528 Windows Web CLI \u542F\u52A8\u3002"
+              setupReason: guidance[process.platform] || "\u5F53\u524D\u5E73\u53F0\u672A\u8FDE\u63A5\u7535\u6E90\u63A7\u5236\u670D\u52A1\u3002"
             });
           }
         }
@@ -215,11 +225,6 @@ function apply(ctx) {
           } finally {
             if (!handoff) installing = false;
           }
-        }
-        if (path3 === BASE + "/refresh" && req.method === "POST") {
-          if (!authorizedAction(req, csrf)) return json(res, 403, { error: "Invalid CSRF token" });
-          const status = await control("POST", "/refresh", {});
-          return json(res, 200, { ...status, instanceId, csrf });
         }
         if (path3 === BASE + "/action" && req.method === "POST") {
           if (!authorizedAction(req, csrf)) return json(res, 403, { error: "Invalid CSRF token" });

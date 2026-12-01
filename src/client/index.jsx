@@ -87,7 +87,7 @@ export function PowerMenu({ wide = true, openSecurity }) {
       // still finish its first request so reopening never discards that work.
       const value = forceRefresh ? await status((await session()).csrf) : await status();
       setInfo(value);
-    } catch (error) { setError(error.message); }
+    } catch (error) { setInfo(null); setError(error.message); }
     finally { pending.current = false; setRefreshing(false); }
   }
   useEffect(() => {
@@ -104,7 +104,7 @@ export function PowerMenu({ wide = true, openSecurity }) {
   function close() { setOpen(false); trigger.current?.focus(); }
   function keyMenu(e) {
     if (e.key === 'Escape') { e.preventDefault(); close(); }
-    const items = [...menu.current.querySelectorAll('button:not(:disabled)')];
+    const items = [...menu.current.querySelectorAll('button:not(:disabled), a[role="menuitem"]')];
     const index = items.indexOf(document.activeElement);
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
       e.preventDefault();
@@ -129,10 +129,11 @@ export function PowerMenu({ wide = true, openSecurity }) {
         <p className="dpm-warning" role="status">{info.setupReason}</p>
         {info.setupAvailable && <button role="menuitem" onClick={() => { close(); setConfirm('setup'); }}><PowerIcon/><div>启用电源控制<small>自动配置，无需打开终端</small></div></button>}
       </>}
-      <button role="menuitem" disabled={info?.installed === false} onClick={() => { close(); void begin('restart'); }}><span>↻</span><div>重新启动<small>{info?.platformNotice ? '停止并重新启动托管进程' : '保存会话，重新加载服务'}</small></div></button>
+      <button role="menuitem" disabled={!info || info.installed === false} onClick={() => { close(); void begin('restart'); }}><span>↻</span><div>重新启动<small>{info?.platformNotice ? '停止并重新启动托管进程' : '保存会话，重新加载服务'}</small></div></button>
+      {info?.installed === false && !info.setupAvailable && <a role="menuitem" href="https://github.com/floatDreamWithSong/dsh-lifecycle/blob/main/docs/DEPLOYMENT.md" target="_blank" rel="noreferrer">查看部署说明</a>}
       {info?.update && <button role="menuitem" onClick={() => { close(); void begin('update', info.update); }}><span>↓</span><div>更新并重启<small>{info.current} → {info.update}</small></div><i className="dpm-dot"/></button>}
       <button role="menuitem" onClick={() => { close(); void lock(); }}><span>⌑</span><div>锁定<small>保留服务，锁定当前浏览器</small></div></button><button role="menuitem" onClick={() => { close(); openSecurity(); }}><span>⚙</span><div>登录与安全<small>验证方式、锁屏壁纸与会话管理</small></div></button><div className="dpm-divider"/>
-      <button className="dpm-danger" role="menuitem" disabled={info?.installed === false} onClick={() => { close(); setConfirm('shutdown'); }}><PowerIcon/><div>关机<small>停止 Harness 服务</small></div></button>
+      <button className="dpm-danger" role="menuitem" disabled={!info || info.installed === false} onClick={() => { close(); setConfirm('shutdown'); }}><PowerIcon/><div>关机<small>停止 Harness 服务</small></div></button>
       {(error || info?.checkError || info?.updateReason) && <p className="dpm-warning" role="status">{error || (info?.checkError ? '版本检查失败：' + info.checkError : info.updateReason)}</p>}
       {info?.platformNotice && <p className="dpm-warning" role="status">{info.platformNotice}</p>}
     </div>, document.body)}
