@@ -1,6 +1,48 @@
 // src/host/index.js
-import { randomUUID } from "node:crypto";
+import { randomUUID as randomUUID2 } from "node:crypto";
 import http from "node:http";
+import path4 from "node:path";
+
+// lib/paths.js
+import { join } from "node:path";
+import os from "node:os";
+function dshHome() {
+  return process.env.DSH_HOME || join(os.homedir(), ".dsh");
+}
+
+// lib/durable-json.js
+import { mkdirSync, chmodSync, writeFileSync, openSync, fsyncSync, closeSync, renameSync, readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+function writeDurableJson(file, value) {
+  writeDurableFile(file, JSON.stringify(value) + "\n");
+}
+function writeDurableFile(file, value) {
+  const dir = path.dirname(file);
+  mkdirSync(dir, { recursive: true, mode: 448 });
+  chmodSync(dir, 448);
+  const temp = file + "." + process.pid + "." + randomUUID() + ".tmp";
+  const fd = openSync(temp, "wx", 384);
+  try {
+    writeFileSync(fd, value);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+  renameSync(temp, file);
+  chmodSync(file, 384);
+  if (process.platform !== "win32") {
+    const directory = openSync(dir, "r");
+    try {
+      fsyncSync(directory);
+    } finally {
+      closeSync(directory);
+    }
+  }
+}
+function readDurableJson(file) {
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+}
 
 // src/host/security.js
 import { timingSafeEqual } from "node:crypto";
@@ -36,16 +78,16 @@ async function readJson(req) {
 }
 
 // src/utils/power-paths.js
-import os from "node:os";
-import path from "node:path";
-function powerPaths(platform = process.platform, home = os.homedir(), localAppData = process.platform === "win32" ? process.env.LOCALAPPDATA : void 0) {
+import os2 from "node:os";
+import path2 from "node:path";
+function powerPaths(platform = process.platform, home = os2.homedir(), localAppData = process.platform === "win32" ? process.env.LOCALAPPDATA : void 0) {
   if (platform === "win32") {
-    const local = localAppData || path.win32.join(home, "AppData", "Local");
-    const root2 = path.win32.join(local, "dsh-lifecycle");
-    return { root: root2, config: path.win32.join(root2, "config.json") };
+    const local = localAppData || path2.win32.join(home, "AppData", "Local");
+    const root2 = path2.win32.join(local, "dsh-lifecycle");
+    return { root: root2, config: path2.win32.join(root2, "config.json") };
   }
-  const root = platform === "darwin" ? path.posix.join(home, "Library/Application Support/dsh-lifecycle") : "/etc/dsh-lifecycle";
-  return { root, config: path.posix.join(root, "config.json"), socket: platform === "darwin" ? path.posix.join(root, "control.sock") : "/run/dsh-lifecycle/control.sock" };
+  const root = platform === "darwin" ? path2.posix.join(home, "Library/Application Support/dsh-lifecycle") : "/etc/dsh-lifecycle";
+  return { root, config: path2.posix.join(root, "config.json"), socket: platform === "darwin" ? path2.posix.join(root, "control.sock") : "/run/dsh-lifecycle/control.sock" };
 }
 
 // src/host/index.js
@@ -59,62 +101,53 @@ function windowsControlTarget(config) {
 
 // src/host/windows-setup.js
 import { readFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
-import path2 from "node:path";
+import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
+import path3 from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-
-// lib/paths.js
-import { join } from "node:path";
-import os2 from "node:os";
-function dshHome() {
-  return process.env.DSH_HOME || join(os2.homedir(), ".dsh");
-}
-
-// src/host/windows-setup.js
 var execute = promisify(execFile);
 async function packageAt(entry, name2) {
-  for (let dir = path2.dirname(entry); ; dir = path2.dirname(dir)) {
-    const manifest = path2.join(dir, "package.json");
-    if (existsSync(manifest) && JSON.parse(await readFile(manifest, "utf8")).name === name2) return manifest;
-    if (dir === path2.dirname(dir)) throw new Error("Cannot identify the Harness CLI package");
+  for (let dir = path3.dirname(entry); ; dir = path3.dirname(dir)) {
+    const manifest = path3.join(dir, "package.json");
+    if (existsSync2(manifest) && JSON.parse(await readFile(manifest, "utf8")).name === name2) return manifest;
+    if (dir === path3.dirname(dir)) throw new Error("Cannot identify the Harness CLI package");
   }
 }
 async function launchPlan({ argv = process.argv, execArgv = process.execArgv, cwd = process.cwd() } = {}) {
   if (!argv[1] || !/[/\\](?:src[/\\]bin\.ts|lib[/\\]bin\.js)$/.test(argv[1])) throw new Error("Cannot identify the Harness CLI entry");
   const manifest = await packageAt(argv[1], "@deepseek-ai/dsh");
-  const ownPreload = process.env.DSH_LIFECYCLE_CONFIG && pathToFileURL(path2.join(path2.dirname(process.env.DSH_LIFECYCLE_CONFIG), "windows-env.mjs")).href;
+  const ownPreload = process.env.DSH_LIFECYCLE_CONFIG && pathToFileURL(path3.join(path3.dirname(process.env.DSH_LIFECYCLE_CONFIG), "windows-env.mjs")).href;
   const nodeArgs = execArgv.filter((arg, index) => !(arg === "--import" && execArgv[index + 1] === ownPreload) && !(arg === ownPreload && execArgv[index - 1] === "--import"));
-  const args = [...nodeArgs, path2.resolve(argv[1]), ...argv.slice(2).filter((arg) => arg !== "--open")];
+  const args = [...nodeArgs, path3.resolve(argv[1]), ...argv.slice(2).filter((arg) => arg !== "--open")];
   if (!args.includes("--no-open")) args.push("--no-open");
   const updateReason = argv[1].endsWith(".ts") ? "\u6E90\u7801\u6784\u5EFA\uFF1A\u8BF7\u901A\u8FC7\u6E90\u7801\u5DE5\u4F5C\u6D41\u66F4\u65B0" : "\u5F53\u524D\u5B89\u88C5\u7531\u539F\u5305\u7BA1\u7406\u5668\u7EF4\u62A4\uFF0C\u8BF7\u901A\u8FC7\u539F\u65B9\u5F0F\u66F4\u65B0\uFF1B\u7535\u6E90\u63A7\u5236\u4E0D\u53D7\u5F71\u54CD";
   return { args, cwd, manifest, updateReason };
 }
 function automaticConfig(port) {
-  return path2.resolve(dshHome(), "lifecycle", "windows-" + port, "config.json");
+  return path3.resolve(dshHome(), "lifecycle", "windows-" + port, "config.json");
 }
 function controllerConfig(port) {
   if (process.env.DSH_LIFECYCLE_CONFIG) return process.env.DSH_LIFECYCLE_CONFIG;
   const automatic = automaticConfig(port);
-  if (existsSync(automatic)) return automatic;
+  if (existsSync2(automatic)) return automatic;
   const legacy = powerPaths().config;
-  if (existsSync(legacy)) {
-    const config = JSON.parse(readFileSync(legacy, "utf8"));
-    if (config.healthUrl === "http://127.0.0.1:" + port + "/login" && path2.resolve(config.environment?.DSH_HOME || path2.join(config.home, ".dsh")) === path2.resolve(dshHome())) return legacy;
+  if (existsSync2(legacy)) {
+    const config = JSON.parse(readFileSync2(legacy, "utf8"));
+    if (config.healthUrl === "http://127.0.0.1:" + port + "/login" && path3.resolve(config.environment?.DSH_HOME || path3.join(config.home, ".dsh")) === path3.resolve(dshHome())) return legacy;
   }
   return automatic;
 }
 async function installWindowsControl(port, configFile) {
   const plan = await launchPlan();
   const pluginManifest = await packageAt(fileURLToPath(import.meta.url), "dsh-lifecycle");
-  const installer = path2.join(path2.dirname(pluginManifest), "scripts/install-windows.mjs");
+  const installer = path3.join(path3.dirname(pluginManifest), "scripts/install-windows.mjs");
   await execute(process.execPath, [
     installer,
     "--cwd",
     plan.cwd,
     "--controller-root",
-    path2.dirname(configFile),
+    path3.dirname(configFile),
     "--source-manifest",
     plan.manifest,
     "--update-reason",
@@ -132,19 +165,19 @@ async function installWindowsControl(port, configFile) {
 var name = "dsh-lifecycle-power";
 var inject = ["webServer"];
 var BASE = "/api/dsh-lifecycle/power";
-async function controlRequest(method, path3, body, configFile) {
+async function controlRequest(method, path5, body, configFile) {
   const target = process.platform === "win32" ? windowsControlTarget(JSON.parse(await readFile2(configFile || process.env.DSH_LIFECYCLE_CONFIG || powerPaths().config, "utf8"))) : { socketPath: process.env.DSH_LIFECYCLE_SOCKET || powerPaths().socket, headers: {} };
   return new Promise((resolve, reject) => {
     const req = http.request({
       ...target,
-      path: path3,
+      path: path5,
       method,
       headers: { "Content-Type": "application/json", ...target.headers },
       timeout: 12e3
     }, async (res) => {
       try {
         const data = await readJson(res);
-        if (res.statusCode >= 400) throw new Error(data.error || `Supervisor HTTP ${res.statusCode}`);
+        if (res.statusCode >= 400) throw Object.assign(new Error(data.error || `Supervisor HTTP ${res.statusCode}`), { statusCode: res.statusCode });
         resolve(data);
       } catch (error) {
         reject(error);
@@ -156,11 +189,41 @@ async function controlRequest(method, path3, body, configFile) {
   });
 }
 function apply(ctx) {
-  const instanceId = randomUUID();
-  const csrf = randomUUID();
+  const instanceId = randomUUID2();
+  const csrf = randomUUID2();
   const port = ctx.webServer.port - 1;
   const configFile = process.platform === "win32" ? controllerConfig(port) : void 0;
-  const control = (method, path3, body) => controlRequest(method, path3, body, configFile);
+  const control = (method, path5, body) => controlRequest(method, path5, body, configFile);
+  const preferenceFile = path4.join(dshHome(), "lifecycle", "harness-updates.json");
+  function updatesEnabled() {
+    const saved = readDurableJson(preferenceFile);
+    if (saved !== null && typeof saved.enabled !== "boolean") throw new Error("Invalid Harness update preference");
+    return saved?.enabled === true;
+  }
+  let syncing = Promise.resolve();
+  let disposed = false;
+  function syncPreference() {
+    const next = syncing.then(() => {
+      if (!disposed) return control("POST", "/prepare", { enabled: updatesEnabled() });
+    });
+    syncing = next.catch((error) => {
+      if (!["ENOENT", "ECONNREFUSED"].includes(error.code) && error.statusCode !== 404) {
+        ctx.logger?.warn("Cannot synchronize the Harness update preference: %s", error.message);
+      }
+    });
+    return syncing;
+  }
+  ctx.effect(() => {
+    void syncPreference();
+    const timer = setInterval(() => {
+      void syncPreference();
+    }, 6e4);
+    timer.unref();
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+    };
+  });
   const exit = ctx.get?.("appExit");
   const setupAvailable = process.platform === "win32" && typeof exit === "function" && Number.isInteger(port) && port > 0;
   let installing = false;
@@ -171,20 +234,43 @@ function apply(ctx) {
     handler: async (req, res) => {
       try {
         if (!trustedTransport(req)) return json(res, 403, { error: "Untrusted transport" });
-        const path3 = new URL(req.url, "http://localhost").pathname;
-        if (path3 === BASE + "/session" && req.method === "GET") {
+        const path5 = new URL(req.url, "http://localhost").pathname;
+        if (path5 === BASE + "/preference") {
+          if (req.method === "GET") return json(res, 200, { enabled: updatesEnabled() });
+          if (req.method === "POST") {
+            if (!authorizedAction(req, csrf)) return json(res, 403, { error: "Invalid CSRF token" });
+            const { enabled } = await readJson(req);
+            if (typeof enabled !== "boolean") return json(res, 400, { error: "Expected a boolean preference" });
+            writeDurableJson(preferenceFile, { enabled });
+            await syncPreference();
+            return json(res, 200, { enabled: updatesEnabled() });
+          }
+        }
+        if (path5 === BASE + "/session" && req.method === "GET") {
           return json(res, 200, { instanceId, csrf });
         }
-        if (path3 === BASE + "/health" && req.method === "GET") {
+        if (path5 === BASE + "/health" && req.method === "GET") {
           const health = await control("GET", "/health");
-          return json(res, 200, { ...health, instanceId });
+          return json(res, 200, { ...health, updateEnabled: updatesEnabled(), instanceId });
         }
-        const refresh = path3 === BASE + "/refresh" && req.method === "POST";
-        if (refresh || path3 === BASE + "/status" && req.method === "GET") {
+        const refresh = path5 === BASE + "/refresh" && req.method === "POST";
+        if (refresh || path5 === BASE + "/status" && req.method === "GET") {
           if (refresh && !authorizedAction(req, csrf)) return json(res, 403, { error: "Invalid CSRF token" });
           try {
             const status = refresh ? await control("POST", "/refresh", {}) : await control("GET", "/status");
-            return json(res, 200, { ...status, installed: true, instanceId, csrf });
+            const updateEnabled = updatesEnabled();
+            const updateReady = updateEnabled && status.updateReady === true;
+            const updateReason = updateEnabled && status.updateReady === void 0 && status.updateSupported !== false ? "\u8BF7\u6309\u90E8\u7F72\u8BF4\u660E\u5347\u7EA7\u72EC\u7ACB\u7535\u6E90\u63A7\u5236\u670D\u52A1\uFF0C\u4EE5\u542F\u7528\u540E\u53F0\u4E0B\u8F7D" : status.updateReason;
+            return json(res, 200, {
+              ...status,
+              updateEnabled,
+              updateReady,
+              updateReason,
+              update: updateReady ? status.update : null,
+              installed: true,
+              instanceId,
+              csrf
+            });
           } catch (error) {
             if (!["ENOENT", "ECONNREFUSED"].includes(error.code)) {
               const health = await control("GET", "/health");
@@ -204,7 +290,7 @@ function apply(ctx) {
             });
           }
         }
-        if (path3 === BASE + "/setup" && req.method === "POST") {
+        if (path5 === BASE + "/setup" && req.method === "POST") {
           if (!authorizedAction(req, csrf)) return json(res, 403, { error: "Invalid CSRF token" });
           const body = await readJson(req);
           if (body.confirm !== "enable-and-restart") return json(res, 400, { error: "\u8BF7\u786E\u8BA4\u542F\u7528\u670D\u52A1\u5E76\u91CD\u65B0\u542F\u52A8" });
@@ -226,13 +312,32 @@ function apply(ctx) {
             if (!handoff) installing = false;
           }
         }
-        if (path3 === BASE + "/action" && req.method === "POST") {
+        if (path5 === BASE + "/action" && req.method === "POST") {
           if (!authorizedAction(req, csrf)) return json(res, 403, { error: "Invalid CSRF token" });
           const body = await readJson(req);
           if (!["restart", "shutdown", "update"].includes(body.action)) return json(res, 400, { error: "Unknown power action" });
           if (body.action === "shutdown" && body.confirm !== "shutdown") return json(res, 400, { error: "Shutdown confirmation required" });
-          const operation = await control("POST", "/action", { action: body.action, target: body.target });
-          return json(res, 202, operation);
+          if (body.action === "update") {
+            if (!updatesEnabled()) return json(res, 409, { error: "\u8BF7\u5148\u5F00\u542F\u81EA\u52A8\u68C0\u67E5 Harness \u65B0\u7248\u672C" });
+            const current = await control("GET", "/status");
+            if (current.operation && !["done", "failed"].includes(current.operation.phase)) {
+              return json(res, 409, { error: "\u540E\u53F0\u5DF2\u6709\u7535\u6E90\u4EFB\u52A1\u8FDB\u884C\u4E2D", operation: current.operation, instanceId });
+            }
+            if (!updatesEnabled() || current.updateReady !== true || current.update !== body.target) {
+              return json(res, 409, { error: "\u66F4\u65B0\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BF7\u67E5\u770B\u7535\u6E90\u83DC\u5355\u4E2D\u7684\u8FDB\u5EA6" });
+            }
+          }
+          try {
+            const operation = await control("POST", "/action", { action: body.action, target: body.target });
+            return json(res, 202, operation);
+          } catch (error) {
+            if (error.statusCode !== 409) throw error;
+            const { operation } = await control("GET", "/health");
+            if (operation && !["done", "failed"].includes(operation.phase)) {
+              return json(res, 409, { error: "\u540E\u53F0\u5DF2\u6709\u7535\u6E90\u4EFB\u52A1\u8FDB\u884C\u4E2D", operation, instanceId });
+            }
+            return json(res, 409, { error: error.message });
+          }
         }
         json(res, 404, { error: "Unknown endpoint" });
       } catch (error) {

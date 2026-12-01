@@ -10,12 +10,24 @@ const BASE = '/api/dsh-lifecycle/power';
 let snapshot = { action: null, phase: '', error: null };
 const listeners = new Set();
 const titles = { setup: '正在启用电源控制', restart: '正在重新启动', shutdown: '正在关闭 DeepSeek Harness', update: '正在更新 DeepSeek Harness' };
-const phases = { accepted: '正在准备，请稍候', downloading: '正在下载并安装新版本，服务仍可使用', validating: '正在检查新版本',
+const phases = { checking: '正在检查可用版本', activating: '正在切换到已准备的新版本', starting: '正在启动服务', verifying: '正在验证新版本', accepted: '正在准备，请稍候', downloading: '正在后台下载新版本，服务仍可使用', validating: '正在检查新版本',
   restarting: '正在重新启动服务', stopping: '正在停止 Harness 服务', 'waiting-for-exit': '后台服务已就绪，正在切换托管', 'rolling-back': '更新未成功，正在恢复原版本' };
 
 function publish(value) {
   snapshot = { ...snapshot, ...value };
+  if (value.action !== undefined || value.error) snapshot.hidden = false;
   for (const listener of listeners) listener();
+}
+
+function isActive(operation) {
+  return Boolean(operation?.id) && !['done', 'failed'].includes(operation.phase);
+}
+
+/** Adopt the independent controller's in-flight upgrade after opening or reloading a tab. */
+function resumeUpdate({ operation, instanceId }) {
+  if (snapshot.action || operation?.action !== 'update' || !isActive(operation)) return;
+  publish({ action: 'update', phase: operation.phase, operationId: operation.id,
+    original: instanceId, startedAt: Date.now(), error: null });
 }
 
 async function status(refreshToken) {
@@ -37,6 +49,7 @@ async function session() {
 }
 
 async function begin(action, target, confirm) {
+  if (snapshot.action) return;
   publish({ action, phase: 'accepted', error: null, operationId: null });
   try {
     const before = await session();
@@ -44,7 +57,14 @@ async function begin(action, target, confirm) {
       'Content-Type': 'application/json', 'X-DSH-Power-Token': before.csrf,
     }, body: JSON.stringify({ action, target, confirm }) });
     const result = await res.json();
-    if (!res.ok) throw new Error(result.error);
+    if (res.status === 409 && isActive(result.operation)) {
+      const active = result.operation;
+      publish({ action: active.action === 'takeover' ? 'setup' : active.action,
+        phase: active.phase, operationId: active.id, original: result.instanceId,
+        startedAt: Date.now(), error: null });
+      return;
+    }
+    if (!res.ok) throw new Error(result.error || `操作失败（${res.status}）`);
     if (action === 'setup' && !result.restartRequired) { window.location.reload();return; }
     publish({ original: before.instanceId, operationId: result.id, startedAt: Date.now() });
   } catch (error) { publish({ error: error.message }); }
@@ -71,6 +91,7 @@ export function PowerMenu({ wide = true, openSecurity }) {
   const [info, setInfo] = useState(null);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const requestId = useRef(0);
   const pending = useRef(false);
   const [confirm, setConfirm] = useState(false);
   const [position, setPosition] = useState({ left: 12, bottom: 60 });
@@ -81,24 +102,31 @@ export function PowerMenu({ wide = true, openSecurity }) {
   async function loadInfo(forceRefresh = false) {
     if (pending.current) return;
     pending.current = true;
+    const id = ++requestId.current;
     setRefreshing(true); setError(null);
     try {
-      // Keep the previous snapshot visible while refreshing. A closed menu can
-      // still finish its first request so reopening never discards that work.
       const value = forceRefresh ? await status((await session()).csrf) : await status();
-      setInfo(value);
-    } catch (error) { setInfo(null); setError(error.message); }
-    finally { pending.current = false; setRefreshing(false); }
+      if (id === requestId.current) { setInfo(value); resumeUpdate(value); }
+    } catch (error) {
+      if (id === requestId.current) { setInfo(null); setError(error.message); }
+    } finally {
+      if (id === requestId.current) { pending.current = false; setRefreshing(false); }
+    }
   }
   useEffect(() => {
     if (!open) return;
-    if (!info) void loadInfo();
+    void loadInfo();
+    const poll = setInterval(() => { void loadInfo(); }, 2000);
     menu.current?.focus();
     const outside = e => {
       if (!menu.current?.contains(e.target) && !trigger.current?.contains(e.target)) setOpen(false);
     };
     document.addEventListener('pointerdown', outside);
-    return () => { document.removeEventListener('pointerdown', outside); };
+    return () => {
+      clearInterval(poll);
+      requestId.current++; pending.current = false;
+      document.removeEventListener('pointerdown', outside);
+    };
   }, [open]);
   useEffect(() => { if (confirm) cancel.current?.focus(); }, [confirm]);
   function close() { setOpen(false); trigger.current?.focus(); }
@@ -113,11 +141,16 @@ export function PowerMenu({ wide = true, openSecurity }) {
     }
     if (e.key === 'Tab') close();
   }
+  const preparation = info?.updateEnabled === true ? info.preparation : null;
+  const preparing = ['checking', 'downloading', 'validating'].includes(preparation?.phase);
+  const busy = !info || info.installed === false || isActive(info.operation);
+  const lastUpdate = info?.operation?.action === 'update' ? info.operation : null;
   return <>
     <button ref={trigger} className={'dpm-trigger' + (wide ? '' : ' dpm-trigger--collapsed')} title="电源" aria-label="电源" aria-haspopup="menu" aria-expanded={open} aria-controls="dpm-menu"
       onClick={() => {
         const box = trigger.current.getBoundingClientRect();
         setPosition({ left: Math.max(8, Math.min(box.left, window.innerWidth - 272)), bottom: window.innerHeight - box.top + 8 });
+        if (!open) { setInfo(null); setError(null); }
         setOpen(!open);
       }}><PowerIcon/>{wide && <span>电源</span>}</button>
     {open && createPortal(<div ref={menu} id="dpm-menu" className="dpm-menu" role="menu" tabIndex={-1} aria-label="电源选项" style={position} onKeyDown={keyMenu}>
@@ -129,11 +162,23 @@ export function PowerMenu({ wide = true, openSecurity }) {
         <p className="dpm-warning" role="status">{info.setupReason}</p>
         {info.setupAvailable && <button role="menuitem" onClick={() => { close(); setConfirm('setup'); }}><PowerIcon/><div>启用电源控制<small>自动配置，无需打开终端</small></div></button>}
       </>}
-      <button role="menuitem" disabled={!info || info.installed === false} onClick={() => { close(); void begin('restart'); }}><span>↻</span><div>重新启动<small>{info?.platformNotice ? '停止并重新启动托管进程' : '保存会话，重新加载服务'}</small></div></button>
+      <button role="menuitem" disabled={busy} onClick={() => { close(); void begin('restart'); }}><span>↻</span><div>重新启动<small>{info?.platformNotice ? '停止并重新启动托管进程' : '保存会话，重新加载服务'}</small></div></button>
       {info?.installed === false && !info.setupAvailable && <a role="menuitem" href="https://github.com/floatDreamWithSong/dsh-lifecycle/blob/main/docs/DEPLOYMENT.md" target="_blank" rel="noreferrer">查看部署说明</a>}
-      {info?.update && <button role="menuitem" onClick={() => { close(); void begin('update', info.update); }}><span>↓</span><div>更新并重启<small>{info.current} → {info.update}</small></div><i className="dpm-dot"/></button>}
+      {preparing && <p className="dpm-warning" role="status">{[preparation.target, phases[preparation.phase]].filter(Boolean).join(' · ')}</p>}
+      {preparation?.phase === 'failed' && preparation.error !== lastUpdate?.error && <p className="dpm-warning" role="status">准备更新失败：{preparation.error}</p>}
+      {isActive(lastUpdate) && <>
+        <p className="dpm-warning" role="status">后台正在更新 {lastUpdate.target} · {phases[lastUpdate.phase] || lastUpdate.phase}</p>
+        <button role="menuitem" onClick={() => {
+          close();
+          resumeUpdate(info);
+          publish({ hidden: false });
+        }}>查看进度</button>
+      </>}
+      {lastUpdate?.phase === 'failed' && <p className="dpm-warning" role="status">上次更新未完成：{lastUpdate.error}</p>}
+      {lastUpdate?.phase === 'done' && <p className="dpm-warning" role="status">已完成更新 {lastUpdate.target}</p>}
+      {info?.updateEnabled === true && info.updateReady === true && info.update && <button role="menuitem" disabled={busy} onClick={() => { close(); void begin('update', info.update); }}><span>↓</span><div>更新并重启<small>{info.current} → {info.update}</small></div><i className="dpm-dot"/></button>}
       <button role="menuitem" onClick={() => { close(); void lock(); }}><span>⌑</span><div>锁定<small>保留服务，锁定当前浏览器</small></div></button><button role="menuitem" onClick={() => { close(); openSecurity(); }}><span>⚙</span><div>登录与安全<small>验证方式、锁屏壁纸与会话管理</small></div></button><div className="dpm-divider"/>
-      <button className="dpm-danger" role="menuitem" disabled={!info || info.installed === false} onClick={() => { close(); setConfirm('shutdown'); }}><PowerIcon/><div>关机<small>停止 Harness 服务</small></div></button>
+      <button className="dpm-danger" role="menuitem" disabled={busy} onClick={() => { close(); setConfirm('shutdown'); }}><PowerIcon/><div>关机<small>停止 Harness 服务</small></div></button>
       {(error || info?.checkError || info?.updateReason) && <p className="dpm-warning" role="status">{error || (info?.checkError ? '版本检查失败：' + info.checkError : info.updateReason)}</p>}
       {info?.platformNotice && <p className="dpm-warning" role="status">{info.platformNotice}</p>}
     </div>, document.body)}
@@ -161,8 +206,21 @@ export function PowerOverlay() {
   const state = useSyncExternalStore(callback => { listeners.add(callback); return () => listeners.delete(callback); }, () => snapshot);
   const overlay = useRef(null);
   useEffect(() => {
-    if (state.action) overlay.current?.focus();
-  }, [state.action]);
+    const abort = new AbortController();
+    // A locally installed controller is optional. Opening the power menu also
+    // probes its status and reports connection errors with setup instructions.
+    fetch(BASE + '/health', { cache: 'no-store', redirect: 'manual', signal: abort.signal })
+      .then(async res => {
+        if (res.ok) {
+          const info = await res.json();
+          if (!abort.signal.aborted) resumeUpdate(info);
+        }
+      }).catch(() => {});
+    return () => abort.abort();
+  }, []);
+  useEffect(() => {
+    if (state.action && !state.hidden) overlay.current?.focus();
+  }, [state.action, state.hidden]);
   useEffect(() => {
     if (!state.operationId || state.error) return;
     let cancelled = false;
@@ -179,27 +237,36 @@ export function PowerOverlay() {
           window.location.assign('/login'); return;
         }
         if (!res.ok) throw new Error('Service unavailable');
-        downSince = null;
         const info = await res.json();
+        downSince = null;
+        if (cancelled) return;
         if (info.operation?.id === state.operationId) {
-          if (info.operation.phase === 'failed') { publish({ error: info.operation.error }); return; }
-          publish({ phase: info.operation.phase });
-        }
-        if (state.action !== 'shutdown' && info.instanceId !== state.original) {
-          window.location.reload(); return;
+          const { phase, error } = info.operation;
+          if (phase === 'failed') { publish({ error: error || '服务操作失败' }); return; }
+          // Wait for the controller to verify the replacement or finish rollback.
+          // A newly mounted tab already runs on this instance and needs no reload.
+          if (phase === 'done' && state.action !== 'shutdown') {
+            if (info.instanceId !== state.original) window.location.reload();
+            else publish({ action: null, operationId: null });
+            return;
+          }
+          publish({ phase });
+        } else {
+          publish({ error: '控制服务已更换任务记录，请返回电源菜单查看最新状态。' });
+          return;
         }
       } catch {
         if (cancelled) return;
         downSince ??= Date.now();
         if (state.action === 'shutdown' && Date.now() - downSince > 4000) { publish({ phase: 'off' }); return; }
       }
-      if (Date.now() - state.startedAt > 720000) { publish({ error: '等待超时，请检查服务器服务状态。' }); return; }
+      if (downSince && Date.now() - downSince > 720000) { publish({ error: '等待超时，请检查服务器服务状态。' }); return; }
       timer = setTimeout(tick, 1800);
     };
     timer = setTimeout(tick, 1600);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [state.operationId, state.error]);
-  if (!state.action) return null;
+  if (!state.action || state.hidden) return null;
   return createPortal(<div ref={overlay} className="dpm-overlay" role="dialog" aria-modal="true" aria-labelledby="dpm-transition-title" tabIndex={-1}
     onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); (overlay.current?.querySelector('button') || overlay.current)?.focus(); } }}>
     <div className="dpm-halo"/>
@@ -209,9 +276,50 @@ export function PowerOverlay() {
       <h1 id="dpm-transition-title">{state.error ? '操作未完成' : state.phase === 'off' ? 'Harness 服务已停止响应' : titles[state.action]}</h1>
       <p role="status" aria-live="polite">{state.error || (state.phase === 'off' ? '请在服务器上启动服务后，重新访问此页面。' : phases[state.phase] || '请稍候，正在连接服务')}</p>
       {!state.error && state.phase !== 'off' && <small>{state.action === 'shutdown' ? '会话正在安全保存' : '完成后将自动恢复访问；若登录失效，请重新登录'}</small>}
+      {state.action === 'update' && state.operationId && !state.error && <button className="dpm-back" onClick={() => {
+        publish({ hidden: true });
+        document.querySelector('.dpm-trigger')?.focus();
+      }}>返回工作区</button>}
       {state.error && <button className="dpm-back" onClick={() => publish({ action: null, operationId: null })}>返回页面</button>}
     </div><div className="dpm-overlay-brand"><PowerIcon/> DEEPSEEK HARNESS</div>
   </div>, document.body);
+}
+
+/** Edit the host-owned opt-in in the native General settings section. */
+function UpdatePreference() {
+  const [enabled, setEnabled] = useState(null);
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch(BASE + '/preference', { cache: 'no-store', redirect: 'manual', signal: abort.signal })
+      .then(async res => {
+        if (!res.ok) throw new Error('无法读取更新设置');
+        const preference = await res.json();
+        if (!abort.signal.aborted) setEnabled(preference.enabled === true);
+      }).catch(error => { if (!abort.signal.aborted) setError(error.message); });
+    return () => abort.abort();
+  }, []);
+  async function change(checked) {
+    if (pending.current) return;
+    pending.current = true; setSaving(true); setError(null);
+    try {
+      const { csrf } = await session();
+      const res = await fetch(BASE + '/preference', { method: 'POST', redirect: 'manual',
+        headers: { 'Content-Type': 'application/json', 'X-DSH-Power-Token': csrf }, body: JSON.stringify({ enabled: checked }) });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || '无法保存更新设置');
+      setEnabled(result.enabled === true);
+    } catch (error) { setError(error.message); }
+    finally { pending.current = false; setSaving(false); }
+  }
+  return <div className="dpm-setting">
+    <label><span>自动检查 Harness 新版本</span><input type="checkbox" disabled={enabled === null || saving}
+      checked={enabled === true} onChange={event => void change(event.target.checked)} /></label>
+    <small>开启后在后台下载并验证新版本。准备就绪后，从电源菜单点击“更新并重启”完成安装。</small>
+    {error && <p role="alert">{error}</p>}
+  </div>;
 }
 
 /** Register UI through official DSH slots and remove styles on unload. */
@@ -221,6 +329,9 @@ export function apply(ctx) {
     return () => { style.remove(); publish({ action: null, operationId: null }); };
   });
   ctx.effect(() => mountReloadNotice());
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item', id: 'dsh-lifecycle-update-check', order: 96,
+  }, UpdatePreference));
   const openSecurity = () => ctx.layout.selectPanel('dsh-lifecycle-security');
   const PowerEntry = props => <PowerMenu {...props} openSecurity={openSecurity}/>;
   function SecurityPanel() {

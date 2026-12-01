@@ -40,7 +40,7 @@ var import_react = __toESM(require("react"), 1);
 var import_react_dom = require("react-dom");
 
 // src/client/style.css
-var style_default = ".dpm-trigger{box-sizing:border-box;display:flex;flex:1 1 auto;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;height:32px;min-height:32px;margin:0;padding:6px 2px 6px 6px;border:0;border-radius:var(--dsw-radius-md,8px);background:transparent;color:var(--dsw-alias-label-primary,inherit);cursor:pointer;font:inherit;font-size:14px;line-height:20px;text-align:left}.dpm-trigger>svg{width:14px;height:14px;flex:none}.dpm-trigger>span{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.dpm-trigger:hover,.dpm-trigger[aria-expanded=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.14))}.dpm-trigger--collapsed{flex:0 0 36px;width:36px;height:36px;justify-content:center;gap:0;margin:0;padding:0}.dpm-trigger--collapsed>svg{width:18px;height:18px}\n.dpm-menu,.dpm-dialog{--dpm-surface:#fff;--dpm-text:#24262b;--dpm-muted:#737984;--dpm-caption:#858992;--dpm-border:rgba(128,128,128,.2);--dpm-hover:rgba(100,120,160,.1);--dpm-danger:#c45151;--dpm-warning:#b76b2e;--dpm-shadow:0 16px 60px #0002;color:var(--dsw-alias-label-primary,var(--dpm-text));background:var(--dsw-alias-bg-layer-1,var(--dpm-surface));font-family:system-ui,-apple-system,'Segoe UI',sans-serif;border:1px solid var(--dsw-alias-border-l2,var(--dpm-border));box-shadow:var(--dpm-shadow);border-radius:14px}\n.dpm-menu{background:var(--dsw-specific-menu,var(--dpm-surface));backdrop-filter:var(--dsw-menu-backdrop-filter,blur(20px));position:fixed;z-index:2147483001;width:264px;padding:7px;box-sizing:border-box;animation:dpm-pop .14s ease-out}.dpm-caption{font-size:9px;letter-spacing:1.2px;color:var(--dsw-alias-label-tertiary,var(--dpm-caption));padding:9px 10px 12px;display:flex;justify-content:space-between;gap:6px}.dpm-caption span{letter-spacing:0;font-size:10px}\n.dpm-menu button{display:flex;align-items:center;width:100%;gap:12px;border:0;background:transparent;color:inherit;text-align:left;padding:11px 10px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}.dpm-menu button>span{font-size:23px;width:18px;text-align:center;line-height:1}.dpm-menu button small{display:block;color:var(--dsw-alias-label-secondary,var(--dpm-muted));font-size:11px;margin-top:4px}.dpm-menu button:hover,.dpm-menu button:focus-visible{background:var(--dsw-alias-interactive-bg-hover,var(--dpm-hover))}.dpm-menu button:disabled{opacity:.4;cursor:wait}.dpm-divider{height:1px;background:var(--dsw-alias-border-l2,var(--dpm-border));margin:5px 7px}.dpm-menu .dpm-danger{color:var(--dpm-danger)}.dpm-dot{width:6px;height:6px;background:#4a85ed;border-radius:50%;margin-left:auto}.dpm-warning{font-size:11px;line-height:1.5;color:var(--dpm-warning);margin:9px}\n.dpm-mask{position:fixed;inset:0;z-index:2147483002;display:grid;place-items:center;padding:20px;background:var(--dsw-alias-bg-mask-2,#10182480);backdrop-filter:blur(4px)}.dpm-dialog{padding:28px;max-width:390px;animation:dpm-pop .18s ease-out}.dpm-dialog-icon{display:grid;place-items:center;background:#df707015;color:var(--dpm-danger);width:42px;height:42px;border-radius:12px;margin-bottom:20px}.dpm-dialog h2{font-size:19px;line-height:1.4;letter-spacing:-.4px;margin:0 0 12px}.dpm-dialog p{font-size:13px;line-height:1.8;color:var(--dsw-alias-label-secondary,var(--dpm-muted))}.dpm-dialog .dpm-note{font-size:12px}.dpm-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}.dpm-dialog-actions button,.dpm-back{border:1px solid var(--dsw-alias-border-l2,var(--dpm-border,#8883));border-radius:8px;padding:9px 16px;cursor:pointer;background:transparent;color:inherit;font:inherit;font-size:13px}.dpm-dialog-actions .dpm-shutdown{background:#bf4d4d;border-color:#bf4d4d;color:white}\n.dpm-overlay{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;overflow:hidden;background:#073568;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;animation:dpm-fade .4s ease-out}.dpm-halo{position:absolute;inset:-50%;background:radial-gradient(ellipse at 48% 54%,#1472bc80 0,transparent 45%),radial-gradient(ellipse at 70% 20%,#1f478b90 0,transparent 42%);animation:dpm-breathe 8s ease-in-out infinite alternate}.dpm-transition{position:relative;text-align:center;max-width:540px;padding:32px}.dpm-transition h1{font-size:clamp(22px,3vw,30px);font-weight:400;letter-spacing:.4px;line-height:1.5;margin:36px 0 13px}.dpm-transition p{font-size:14px;color:#e8f2ff;line-height:1.9;margin:0}.dpm-transition small{display:block;color:#abc7e6;font-size:11px;margin-top:16px;line-height:1.8}.dpm-spinner{position:relative;width:52px;height:52px;margin:auto}.dpm-spinner span{position:absolute;inset:0;animation:dpm-orbit 2.8s cubic-bezier(.35,.05,.25,1) infinite;animation-delay:calc(var(--i)*.13s)}.dpm-spinner span:after{content:'';display:block;width:4px;height:4px;background:#fff;border-radius:50%;margin:0 auto}.dpm-off-icon{display:grid;place-items:center;opacity:.7}.dpm-off-icon svg{width:42px;height:42px}.dpm-overlay-brand{position:absolute;bottom:35px;display:flex;align-items:center;gap:9px;color:#aec9e5;font-size:9px;letter-spacing:2.5px}.dpm-back{margin-top:25px;border-color:#ffffff50;color:white;background:#ffffff15}\n[data-ds-dark-theme] :is(.dpm-menu,.dpm-dialog){--dpm-surface:#24272d;--dpm-text:#e9ebef;--dpm-muted:#bdc2cc;--dpm-caption:#a0a6b1;--dpm-border:#ffffff1f;--dpm-hover:#ffffff14;--dpm-danger:#ee8585;--dpm-warning:#efb96f;--dpm-shadow:0 16px 60px #0007}[data-ds-dark-theme] .dpm-overlay{background:#081e35}:is(.dpm-menu,.dpm-dialog,.dpm-overlay) button:focus-visible,.dpm-trigger:focus-visible{outline:2px solid #629bec;outline-offset:2px}\n@keyframes dpm-orbit{0%{transform:rotate(0);opacity:0}8%{opacity:1}80%{opacity:1}100%{transform:rotate(720deg);opacity:0}}@keyframes dpm-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes dpm-fade{from{opacity:0}to{opacity:1}}@keyframes dpm-breathe{from{transform:scale(1)}to{transform:scale(1.12) translate(2%,-1%)}}\n@media(prefers-reduced-motion:reduce){.dpm-menu,.dpm-dialog,.dpm-overlay,.dpm-halo,.dpm-spinner span{animation:none}.dpm-spinner span{transform:rotate(calc(var(--i)*55deg))}}@media(max-width:420px){.dpm-dialog{padding:22px}}\n.dpm-caption .dpm-version{display:flex;align-items:center;gap:3px;flex:none}.dpm-caption .dpm-refresh{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;min-height:20px;margin:-4px 0;padding:3px;border:0;border-radius:4px;color:inherit;background:transparent;cursor:pointer}.dpm-caption .dpm-refresh:disabled{cursor:wait;opacity:.6}.dpm-refresh.is-refreshing svg{animation:dpm-refresh-spin 1s linear infinite}@keyframes dpm-refresh-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.dpm-refresh.is-refreshing svg{animation:none}}\n.dpm-dialog .dpm-refresh-login{display:block;width:100%;margin-top:20px;padding:12px 16px;border:0;border-radius:6px;background:#1767bb;color:#fff;font:inherit;cursor:pointer}\n";
+var style_default = ".dpm-trigger{box-sizing:border-box;display:flex;flex:1 1 auto;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;height:32px;min-height:32px;margin:0;padding:6px 2px 6px 6px;border:0;border-radius:var(--dsw-radius-md,8px);background:transparent;color:var(--dsw-alias-label-primary,inherit);cursor:pointer;font:inherit;font-size:14px;line-height:20px;text-align:left}.dpm-trigger>svg{width:14px;height:14px;flex:none}.dpm-trigger>span{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.dpm-trigger:hover,.dpm-trigger[aria-expanded=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.14))}.dpm-trigger--collapsed{flex:0 0 36px;width:36px;height:36px;justify-content:center;gap:0;margin:0;padding:0}.dpm-trigger--collapsed>svg{width:18px;height:18px}\n.dpm-menu,.dpm-dialog{--dpm-surface:#fff;--dpm-text:#24262b;--dpm-muted:#737984;--dpm-caption:#858992;--dpm-border:rgba(128,128,128,.2);--dpm-hover:rgba(100,120,160,.1);--dpm-danger:#c45151;--dpm-warning:#b76b2e;--dpm-shadow:0 16px 60px #0002;color:var(--dsw-alias-label-primary,var(--dpm-text));background:var(--dsw-alias-bg-layer-1,var(--dpm-surface));font-family:system-ui,-apple-system,'Segoe UI',sans-serif;border:1px solid var(--dsw-alias-border-l2,var(--dpm-border));box-shadow:var(--dpm-shadow);border-radius:14px}\n.dpm-menu{background:var(--dsw-specific-menu,var(--dpm-surface));backdrop-filter:var(--dsw-menu-backdrop-filter,blur(20px));position:fixed;z-index:2147483001;width:264px;padding:7px;box-sizing:border-box;animation:dpm-pop .14s ease-out}.dpm-caption{font-size:9px;letter-spacing:1.2px;color:var(--dsw-alias-label-tertiary,var(--dpm-caption));padding:9px 10px 12px;display:flex;justify-content:space-between;gap:6px}.dpm-caption span{letter-spacing:0;font-size:10px}\n.dpm-menu button{display:flex;align-items:center;width:100%;gap:12px;border:0;background:transparent;color:inherit;text-align:left;padding:11px 10px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}.dpm-menu button>span{font-size:23px;width:18px;text-align:center;line-height:1}.dpm-menu button small{display:block;color:var(--dsw-alias-label-secondary,var(--dpm-muted));font-size:11px;margin-top:4px}.dpm-menu button:hover,.dpm-menu button:focus-visible{background:var(--dsw-alias-interactive-bg-hover,var(--dpm-hover))}.dpm-menu button:disabled{opacity:.4;cursor:wait}.dpm-divider{height:1px;background:var(--dsw-alias-border-l2,var(--dpm-border));margin:5px 7px}.dpm-menu .dpm-danger{color:var(--dpm-danger)}.dpm-dot{width:6px;height:6px;background:#4a85ed;border-radius:50%;margin-left:auto}.dpm-warning{font-size:11px;line-height:1.5;color:var(--dpm-warning);margin:9px}\n.dpm-mask{position:fixed;inset:0;z-index:2147483002;display:grid;place-items:center;padding:20px;background:var(--dsw-alias-bg-mask-2,#10182480);backdrop-filter:blur(4px)}.dpm-dialog{padding:28px;max-width:390px;animation:dpm-pop .18s ease-out}.dpm-dialog-icon{display:grid;place-items:center;background:#df707015;color:var(--dpm-danger);width:42px;height:42px;border-radius:12px;margin-bottom:20px}.dpm-dialog h2{font-size:19px;line-height:1.4;letter-spacing:-.4px;margin:0 0 12px}.dpm-dialog p{font-size:13px;line-height:1.8;color:var(--dsw-alias-label-secondary,var(--dpm-muted))}.dpm-dialog .dpm-note{font-size:12px}.dpm-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}.dpm-dialog-actions button,.dpm-back{border:1px solid var(--dsw-alias-border-l2,var(--dpm-border,#8883));border-radius:8px;padding:9px 16px;cursor:pointer;background:transparent;color:inherit;font:inherit;font-size:13px}.dpm-dialog-actions .dpm-shutdown{background:#bf4d4d;border-color:#bf4d4d;color:white}\n.dpm-overlay{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;overflow:hidden;background:#073568;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;animation:dpm-fade .4s ease-out}.dpm-halo{position:absolute;inset:-50%;background:radial-gradient(ellipse at 48% 54%,#1472bc80 0,transparent 45%),radial-gradient(ellipse at 70% 20%,#1f478b90 0,transparent 42%);animation:dpm-breathe 8s ease-in-out infinite alternate}.dpm-transition{position:relative;text-align:center;max-width:540px;padding:32px}.dpm-transition h1{font-size:clamp(22px,3vw,30px);font-weight:400;letter-spacing:.4px;line-height:1.5;margin:36px 0 13px}.dpm-transition p{font-size:14px;color:#e8f2ff;line-height:1.9;margin:0}.dpm-transition small{display:block;color:#abc7e6;font-size:11px;margin-top:16px;line-height:1.8}.dpm-spinner{position:relative;width:52px;height:52px;margin:auto}.dpm-spinner span{position:absolute;inset:0;animation:dpm-orbit 2.8s cubic-bezier(.35,.05,.25,1) infinite;animation-delay:calc(var(--i)*.13s)}.dpm-spinner span:after{content:'';display:block;width:4px;height:4px;background:#fff;border-radius:50%;margin:0 auto}.dpm-off-icon{display:grid;place-items:center;opacity:.7}.dpm-off-icon svg{width:42px;height:42px}.dpm-overlay-brand{position:absolute;bottom:35px;display:flex;align-items:center;gap:9px;color:#aec9e5;font-size:9px;letter-spacing:2.5px}.dpm-back{margin-top:25px;border-color:#ffffff50;color:white;background:#ffffff15}\n[data-ds-dark-theme] :is(.dpm-menu,.dpm-dialog){--dpm-surface:#24272d;--dpm-text:#e9ebef;--dpm-muted:#bdc2cc;--dpm-caption:#a0a6b1;--dpm-border:#ffffff1f;--dpm-hover:#ffffff14;--dpm-danger:#ee8585;--dpm-warning:#efb96f;--dpm-shadow:0 16px 60px #0007}[data-ds-dark-theme] .dpm-overlay{background:#081e35}:is(.dpm-menu,.dpm-dialog,.dpm-overlay) button:focus-visible,.dpm-trigger:focus-visible{outline:2px solid #629bec;outline-offset:2px}\n@keyframes dpm-orbit{0%{transform:rotate(0);opacity:0}8%{opacity:1}80%{opacity:1}100%{transform:rotate(720deg);opacity:0}}@keyframes dpm-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes dpm-fade{from{opacity:0}to{opacity:1}}@keyframes dpm-breathe{from{transform:scale(1)}to{transform:scale(1.12) translate(2%,-1%)}}\n@media(prefers-reduced-motion:reduce){.dpm-menu,.dpm-dialog,.dpm-overlay,.dpm-halo,.dpm-spinner span{animation:none}.dpm-spinner span{transform:rotate(calc(var(--i)*55deg))}}@media(max-width:420px){.dpm-dialog{padding:22px}}\n.dpm-caption .dpm-version{display:flex;align-items:center;gap:3px;flex:none}.dpm-caption .dpm-refresh{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;min-height:20px;margin:-4px 0;padding:3px;border:0;border-radius:4px;color:inherit;background:transparent;cursor:pointer}.dpm-caption .dpm-refresh:disabled{cursor:wait;opacity:.6}.dpm-refresh.is-refreshing svg{animation:dpm-refresh-spin 1s linear infinite}@keyframes dpm-refresh-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.dpm-refresh.is-refreshing svg{animation:none}}\n.dpm-dialog .dpm-refresh-login{display:block;width:100%;margin-top:20px;padding:12px 16px;border:0;border-radius:6px;background:#1767bb;color:#fff;font:inherit;cursor:pointer}\n\n.dpm-setting{padding:12px 0;color:var(--dsw-alias-label-primary,inherit)}\n.dpm-setting label{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer}\n.dpm-setting small{display:block;margin-top:5px;color:var(--dsw-alias-label-secondary,inherit);line-height:1.5}\n";
 
 // src/security/style.css
 var style_default2 = ".dl-native-panel{height:100%;min-height:0;overflow:auto;width:100%}\n.dl-security{--dl-bg:#fafbfc;--dl-card:#fff;--dl-text:#243449;--dl-muted:#758399;--dl-border:#e4e8ee;--dl-field:#fff;--dl-accent:#2563b9;--dl-soft:#eaf2fd;min-height:100%;padding:40px clamp(20px,4vw,64px) 64px;background:var(--dl-bg);color:var(--dl-text);font:14px/1.6 system-ui,-apple-system,'PingFang SC',sans-serif;box-sizing:border-box}\n.dl-security *{box-sizing:border-box}.dl-security button,.dl-security input{font:inherit}.dl-security button{cursor:pointer;color:inherit}.dl-security button:disabled{cursor:not-allowed;opacity:.5}\n.dl-security button:focus-visible,.dl-security input:focus-visible{outline:2px solid var(--dl-accent);outline-offset:3px}\n.dl-security .security-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 auto 32px;max-width:1120px}\n.dl-security .eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--dl-muted);margin:0 0 6px}.dl-security h1{font-size:26px;font-weight:600;letter-spacing:-.6px;margin:0 0 8px}.dl-security .security-header p:not(.eyebrow){color:var(--dl-muted);font-size:13px;margin:0}\n.dl-security .security-layout{display:grid;grid-template-columns:168px minmax(0,720px);gap:34px;max-width:1120px;margin:auto;align-items:start}\n.dl-security .security-tabs{display:flex;flex-direction:column;gap:5px;position:sticky;top:20px}.dl-security .security-tabs button{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border:0;background:transparent;border-radius:8px;color:var(--dl-muted);white-space:nowrap;font-size:13px}\n.dl-security .security-tabs button span{font-size:18px;line-height:1;width:20px;text-align:center}.dl-security .security-tabs button[aria-selected=true]{background:var(--dl-soft);color:var(--dl-accent);font-weight:550}.dl-security .security-tabs button:hover{background:var(--dl-soft)}\n.dl-security .security-content{min-width:0}.dl-security .security-panel{background:var(--dl-card);border:1px solid var(--dl-border);border-radius:14px;padding:30px;min-width:0;box-shadow:0 3px 12px #132b4910}\n.dl-security h2{font-size:18px;font-weight:600;margin:0 0 9px;display:flex;align-items:center;flex-wrap:wrap;gap:7px}.dl-security .security-panel p{font-size:13px;line-height:1.8;color:var(--dl-muted);margin:0 0 24px}.dl-security .badge{font-size:10px;line-height:1.7;padding:3px 9px;border-radius:20px;background:var(--dl-soft);color:var(--dl-accent);font-weight:400}\n.dl-security label:not(.upload-button){display:block;color:var(--dl-text);font-size:12px;margin:18px 0 7px}.dl-security input:not([type=checkbox]):not([type=file]){display:block;border:1px solid var(--dl-border);border-radius:7px;background:var(--dl-field);color:var(--dl-text);width:100%;max-width:420px;height:41px;padding:10px 12px;outline-offset:2px}\n.dl-security .check-line{display:flex!important;align-items:center;gap:10px;margin:22px 0!important}.dl-security input[type=checkbox]{width:16px;height:16px;accent-color:var(--dl-accent)}\n.dl-security .button-row{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 12px;justify-content:flex-start}.dl-security .primary,.dl-security .secondary{border:1px solid var(--dl-border);border-radius:7px;padding:9px 16px;font-size:12px;line-height:1.5;background:var(--dl-field);color:var(--dl-text);white-space:nowrap}.dl-security .primary{background:var(--dl-accent);border-color:var(--dl-accent);color:#fff}\n.dl-security .auth-error{font-size:12px;color:#d45656;white-space:pre-wrap;text-align:left;margin:12px 0;min-height:0}.dl-security .dl-notice{padding:12px 16px;background:var(--dl-soft);color:var(--dl-accent);font-size:12px;border-radius:8px;margin-bottom:14px}.dl-security [hidden]{display:none!important}\n.dl-security .qr-box{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:20px 0;padding:16px;border:1px solid var(--dl-border);border-radius:9px;max-width:100%;background:var(--dl-field)}.dl-security .qr-box img{height:150px;width:150px}.dl-security code{overflow-wrap:anywhere;font-size:11px}.dl-security .backup-codes{padding:18px;background:var(--dl-soft);color:var(--dl-text);font-size:12px;line-height:1.9;border-radius:8px;white-space:pre-wrap}.dl-security a{color:var(--dl-accent)}\n.dl-security .passkey-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--dl-border)}.dl-security .passkey-row button{background:transparent;border:0;color:#c75c5c;font-size:12px}\n.dl-security .wallpaper-preview{aspect-ratio:16/8.5;width:100%;border-radius:10px;background-position:center;background-size:cover;border:1px solid var(--dl-border);margin:20px 0}.dl-security .wallpaper-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:22px 0}.dl-security .wallpaper-toolbar>span{font-size:11px;color:var(--dl-muted)}\n.dl-security .upload-button{display:inline-flex;padding:9px 14px;border:1px solid var(--dl-border);border-radius:7px;background:var(--dl-field);cursor:pointer;font-size:12px}.dl-security input[type=file]{width:1px;height:1px;opacity:0;position:absolute}.dl-security .upload-button:focus-within{outline:2px solid var(--dl-accent);outline-offset:3px}\n.dl-security .wallpaper-library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.dl-security .wallpaper-card{border:1px solid var(--dl-border);border-radius:9px;overflow:hidden;position:relative;background:var(--dl-field)}.dl-security .wallpaper-card.selected{border:2px solid var(--dl-accent)}.dl-security .wallpaper-select{border:0;background:transparent;padding:0 0 10px;width:100%;text-align:left;display:block}.dl-security .wallpaper-select img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}.dl-security .wallpaper-select span{display:block;margin:10px 10px 2px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dl-security .wallpaper-select small{font-size:10px;display:block;color:var(--dl-muted);margin:0 10px}.dl-security .selected .wallpaper-select small{color:var(--dl-accent)}.dl-security .wallpaper-delete{position:absolute;right:5px;top:5px;border:0;border-radius:4px;background:#162338c9;color:#fff;font-size:10px;padding:4px 6px}\n:is(html.dark,html[data-theme=dark],body.dark,body[data-theme=dark],[data-ds-dark-theme]) .dl-security{--dl-bg:#17191d;--dl-card:#202329;--dl-text:#e1e5eb;--dl-muted:#99a5b5;--dl-border:#343b46;--dl-field:#272c34;--dl-accent:#6ca7f7;--dl-soft:#27364c}\n@media(prefers-color-scheme:dark){html:not(.light):not([data-theme=light]) .dl-security{--dl-bg:#17191d;--dl-card:#202329;--dl-text:#e1e5eb;--dl-muted:#99a5b5;--dl-border:#343b46;--dl-field:#272c34;--dl-accent:#6ca7f7;--dl-soft:#27364c}}\n@media(max-width:760px){.dl-security{padding:26px 18px 40px}.dl-security .security-header{align-items:flex-start;gap:12px;margin-bottom:22px}.dl-security h1{font-size:22px}.dl-security .security-header p:not(.eyebrow){font-size:11px}.dl-security .security-header>.secondary{padding:7px 10px;font-size:11px}.dl-security .security-layout{grid-template-columns:minmax(0,1fr);gap:18px}.dl-security .security-tabs{position:static;flex-direction:row;overflow-x:auto;padding-bottom:7px;gap:4px}.dl-security .security-tabs button{padding:9px 11px;font-size:12px}.dl-security .security-tabs button span{display:none}.dl-security .security-panel{padding:22px 18px}.dl-security .wallpaper-library{grid-template-columns:repeat(2,minmax(0,1fr))}}\n";
@@ -648,8 +648,12 @@ var snapshot = { action: null, phase: "", error: null };
 var listeners = /* @__PURE__ */ new Set();
 var titles = { setup: "\u6B63\u5728\u542F\u7528\u7535\u6E90\u63A7\u5236", restart: "\u6B63\u5728\u91CD\u65B0\u542F\u52A8", shutdown: "\u6B63\u5728\u5173\u95ED DeepSeek Harness", update: "\u6B63\u5728\u66F4\u65B0 DeepSeek Harness" };
 var phases = {
+  checking: "\u6B63\u5728\u68C0\u67E5\u53EF\u7528\u7248\u672C",
+  activating: "\u6B63\u5728\u5207\u6362\u5230\u5DF2\u51C6\u5907\u7684\u65B0\u7248\u672C",
+  starting: "\u6B63\u5728\u542F\u52A8\u670D\u52A1",
+  verifying: "\u6B63\u5728\u9A8C\u8BC1\u65B0\u7248\u672C",
   accepted: "\u6B63\u5728\u51C6\u5907\uFF0C\u8BF7\u7A0D\u5019",
-  downloading: "\u6B63\u5728\u4E0B\u8F7D\u5E76\u5B89\u88C5\u65B0\u7248\u672C\uFF0C\u670D\u52A1\u4ECD\u53EF\u4F7F\u7528",
+  downloading: "\u6B63\u5728\u540E\u53F0\u4E0B\u8F7D\u65B0\u7248\u672C\uFF0C\u670D\u52A1\u4ECD\u53EF\u4F7F\u7528",
   validating: "\u6B63\u5728\u68C0\u67E5\u65B0\u7248\u672C",
   restarting: "\u6B63\u5728\u91CD\u65B0\u542F\u52A8\u670D\u52A1",
   stopping: "\u6B63\u5728\u505C\u6B62 Harness \u670D\u52A1",
@@ -658,7 +662,22 @@ var phases = {
 };
 function publish(value) {
   snapshot = { ...snapshot, ...value };
+  if (value.action !== void 0 || value.error) snapshot.hidden = false;
   for (const listener of listeners) listener();
+}
+function isActive(operation) {
+  return Boolean(operation?.id) && !["done", "failed"].includes(operation.phase);
+}
+function resumeUpdate({ operation, instanceId }) {
+  if (snapshot.action || operation?.action !== "update" || !isActive(operation)) return;
+  publish({
+    action: "update",
+    phase: operation.phase,
+    operationId: operation.id,
+    original: instanceId,
+    startedAt: Date.now(),
+    error: null
+  });
 }
 async function status(refreshToken) {
   const options = { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15e3) };
@@ -676,6 +695,7 @@ async function session() {
   return res.json();
 }
 async function begin(action, target, confirm) {
+  if (snapshot.action) return;
   publish({ action, phase: "accepted", error: null, operationId: null });
   try {
     const before = await session();
@@ -684,7 +704,19 @@ async function begin(action, target, confirm) {
       "X-DSH-Power-Token": before.csrf
     }, body: JSON.stringify({ action, target, confirm }) });
     const result = await res.json();
-    if (!res.ok) throw new Error(result.error);
+    if (res.status === 409 && isActive(result.operation)) {
+      const active = result.operation;
+      publish({
+        action: active.action === "takeover" ? "setup" : active.action,
+        phase: active.phase,
+        operationId: active.id,
+        original: result.instanceId,
+        startedAt: Date.now(),
+        error: null
+      });
+      return;
+    }
+    if (!res.ok) throw new Error(result.error || `\u64CD\u4F5C\u5931\u8D25\uFF08${res.status}\uFF09`);
     if (action === "setup" && !result.restartRequired) {
       window.location.reload();
       return;
@@ -714,6 +746,7 @@ function PowerMenu({ wide = true, openSecurity }) {
   const [info, setInfo] = (0, import_react.useState)(null);
   const [error, setError] = (0, import_react.useState)(null);
   const [refreshing, setRefreshing] = (0, import_react.useState)(false);
+  const requestId = (0, import_react.useRef)(0);
   const pending = (0, import_react.useRef)(false);
   const [confirm, setConfirm] = (0, import_react.useState)(false);
   const [position, setPosition] = (0, import_react.useState)({ left: 12, bottom: 60 });
@@ -724,28 +757,42 @@ function PowerMenu({ wide = true, openSecurity }) {
   async function loadInfo(forceRefresh = false) {
     if (pending.current) return;
     pending.current = true;
+    const id = ++requestId.current;
     setRefreshing(true);
     setError(null);
     try {
       const value = forceRefresh ? await status((await session()).csrf) : await status();
-      setInfo(value);
+      if (id === requestId.current) {
+        setInfo(value);
+        resumeUpdate(value);
+      }
     } catch (error2) {
-      setInfo(null);
-      setError(error2.message);
+      if (id === requestId.current) {
+        setInfo(null);
+        setError(error2.message);
+      }
     } finally {
-      pending.current = false;
-      setRefreshing(false);
+      if (id === requestId.current) {
+        pending.current = false;
+        setRefreshing(false);
+      }
     }
   }
   (0, import_react.useEffect)(() => {
     if (!open) return;
-    if (!info) void loadInfo();
+    void loadInfo();
+    const poll = setInterval(() => {
+      void loadInfo();
+    }, 2e3);
     menu.current?.focus();
     const outside = (e) => {
       if (!menu.current?.contains(e.target) && !trigger.current?.contains(e.target)) setOpen(false);
     };
     document.addEventListener("pointerdown", outside);
     return () => {
+      clearInterval(poll);
+      requestId.current++;
+      pending.current = false;
       document.removeEventListener("pointerdown", outside);
     };
   }, [open]);
@@ -770,6 +817,10 @@ function PowerMenu({ wide = true, openSecurity }) {
     }
     if (e.key === "Tab") close();
   }
+  const preparation = info?.updateEnabled === true ? info.preparation : null;
+  const preparing = ["checking", "downloading", "validating"].includes(preparation?.phase);
+  const busy = !info || info.installed === false || isActive(info.operation);
+  const lastUpdate = info?.operation?.action === "update" ? info.operation : null;
   return /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement(
     "button",
     {
@@ -783,6 +834,10 @@ function PowerMenu({ wide = true, openSecurity }) {
       onClick: () => {
         const box = trigger.current.getBoundingClientRect();
         setPosition({ left: Math.max(8, Math.min(box.left, window.innerWidth - 272)), bottom: window.innerHeight - box.top + 8 });
+        if (!open) {
+          setInfo(null);
+          setError(null);
+        }
         setOpen(!open);
       }
     },
@@ -793,10 +848,14 @@ function PowerMenu({ wide = true, openSecurity }) {
   } }, /* @__PURE__ */ import_react.default.createElement("svg", { width: "12", height: "12", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", "aria-hidden": "true" }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M20 7v5h-5M4 17v-5h5", strokeLinecap: "round", strokeLinejoin: "round" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "M6.1 6.1a8 8 0 0 1 13.1 2.2M4.8 15.7a8 8 0 0 0 13.1 2.2", strokeLinecap: "round" }))))), info?.installed === false && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("p", { className: "dpm-warning", role: "status" }, info.setupReason), info.setupAvailable && /* @__PURE__ */ import_react.default.createElement("button", { role: "menuitem", onClick: () => {
     close();
     setConfirm("setup");
-  } }, /* @__PURE__ */ import_react.default.createElement(PowerIcon, null), /* @__PURE__ */ import_react.default.createElement("div", null, "\u542F\u7528\u7535\u6E90\u63A7\u5236", /* @__PURE__ */ import_react.default.createElement("small", null, "\u81EA\u52A8\u914D\u7F6E\uFF0C\u65E0\u9700\u6253\u5F00\u7EC8\u7AEF")))), /* @__PURE__ */ import_react.default.createElement("button", { role: "menuitem", disabled: !info || info.installed === false, onClick: () => {
+  } }, /* @__PURE__ */ import_react.default.createElement(PowerIcon, null), /* @__PURE__ */ import_react.default.createElement("div", null, "\u542F\u7528\u7535\u6E90\u63A7\u5236", /* @__PURE__ */ import_react.default.createElement("small", null, "\u81EA\u52A8\u914D\u7F6E\uFF0C\u65E0\u9700\u6253\u5F00\u7EC8\u7AEF")))), /* @__PURE__ */ import_react.default.createElement("button", { role: "menuitem", disabled: busy, onClick: () => {
     close();
     void begin("restart");
-  } }, /* @__PURE__ */ import_react.default.createElement("span", null, "\u21BB"), /* @__PURE__ */ import_react.default.createElement("div", null, "\u91CD\u65B0\u542F\u52A8", /* @__PURE__ */ import_react.default.createElement("small", null, info?.platformNotice ? "\u505C\u6B62\u5E76\u91CD\u65B0\u542F\u52A8\u6258\u7BA1\u8FDB\u7A0B" : "\u4FDD\u5B58\u4F1A\u8BDD\uFF0C\u91CD\u65B0\u52A0\u8F7D\u670D\u52A1"))), info?.installed === false && !info.setupAvailable && /* @__PURE__ */ import_react.default.createElement("a", { role: "menuitem", href: "https://github.com/floatDreamWithSong/dsh-lifecycle/blob/main/docs/DEPLOYMENT.md", target: "_blank", rel: "noreferrer" }, "\u67E5\u770B\u90E8\u7F72\u8BF4\u660E"), info?.update && /* @__PURE__ */ import_react.default.createElement("button", { role: "menuitem", onClick: () => {
+  } }, /* @__PURE__ */ import_react.default.createElement("span", null, "\u21BB"), /* @__PURE__ */ import_react.default.createElement("div", null, "\u91CD\u65B0\u542F\u52A8", /* @__PURE__ */ import_react.default.createElement("small", null, info?.platformNotice ? "\u505C\u6B62\u5E76\u91CD\u65B0\u542F\u52A8\u6258\u7BA1\u8FDB\u7A0B" : "\u4FDD\u5B58\u4F1A\u8BDD\uFF0C\u91CD\u65B0\u52A0\u8F7D\u670D\u52A1"))), info?.installed === false && !info.setupAvailable && /* @__PURE__ */ import_react.default.createElement("a", { role: "menuitem", href: "https://github.com/floatDreamWithSong/dsh-lifecycle/blob/main/docs/DEPLOYMENT.md", target: "_blank", rel: "noreferrer" }, "\u67E5\u770B\u90E8\u7F72\u8BF4\u660E"), preparing && /* @__PURE__ */ import_react.default.createElement("p", { className: "dpm-warning", role: "status" }, [preparation.target, phases[preparation.phase]].filter(Boolean).join(" \xB7 ")), preparation?.phase === "failed" && preparation.error !== lastUpdate?.error && /* @__PURE__ */ import_react.default.createElement("p", { className: "dpm-warning", role: "status" }, "\u51C6\u5907\u66F4\u65B0\u5931\u8D25\uFF1A", preparation.error), isActive(lastUpdate) && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("p", { className: "dpm-warning", role: "status" }, "\u540E\u53F0\u6B63\u5728\u66F4\u65B0 ", lastUpdate.target, " \xB7 ", phases[lastUpdate.phase] || lastUpdate.phase), /* @__PURE__ */ import_react.default.createElement("button", { role: "menuitem", onClick: () => {
+    close();
+    resumeUpdate(info);
+    publish({ hidden: false });
+  } }, "\u67E5\u770B\u8FDB\u5EA6")), lastUpdate?.phase === "failed" && /* @__PURE__ */ import_react.default.createElement("p", { className: "dpm-warning", role: "status" }, "\u4E0A\u6B21\u66F4\u65B0\u672A\u5B8C\u6210\uFF1A", lastUpdate.error), lastUpdate?.phase === "done" && /* @__PURE__ */ import_react.default.createElement("p", { className: "dpm-warning", role: "status" }, "\u5DF2\u5B8C\u6210\u66F4\u65B0 ", lastUpdate.target), info?.updateEnabled === true && info.updateReady === true && info.update && /* @__PURE__ */ import_react.default.createElement("button", { role: "menuitem", disabled: busy, onClick: () => {
     close();
     void begin("update", info.update);
   } }, /* @__PURE__ */ import_react.default.createElement("span", null, "\u2193"), /* @__PURE__ */ import_react.default.createElement("div", null, "\u66F4\u65B0\u5E76\u91CD\u542F", /* @__PURE__ */ import_react.default.createElement("small", null, info.current, " \u2192 ", info.update)), /* @__PURE__ */ import_react.default.createElement("i", { className: "dpm-dot" })), /* @__PURE__ */ import_react.default.createElement("button", { role: "menuitem", onClick: () => {
@@ -805,7 +864,7 @@ function PowerMenu({ wide = true, openSecurity }) {
   } }, /* @__PURE__ */ import_react.default.createElement("span", null, "\u2311"), /* @__PURE__ */ import_react.default.createElement("div", null, "\u9501\u5B9A", /* @__PURE__ */ import_react.default.createElement("small", null, "\u4FDD\u7559\u670D\u52A1\uFF0C\u9501\u5B9A\u5F53\u524D\u6D4F\u89C8\u5668"))), /* @__PURE__ */ import_react.default.createElement("button", { role: "menuitem", onClick: () => {
     close();
     openSecurity();
-  } }, /* @__PURE__ */ import_react.default.createElement("span", null, "\u2699"), /* @__PURE__ */ import_react.default.createElement("div", null, "\u767B\u5F55\u4E0E\u5B89\u5168", /* @__PURE__ */ import_react.default.createElement("small", null, "\u9A8C\u8BC1\u65B9\u5F0F\u3001\u9501\u5C4F\u58C1\u7EB8\u4E0E\u4F1A\u8BDD\u7BA1\u7406"))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-divider" }), /* @__PURE__ */ import_react.default.createElement("button", { className: "dpm-danger", role: "menuitem", disabled: !info || info.installed === false, onClick: () => {
+  } }, /* @__PURE__ */ import_react.default.createElement("span", null, "\u2699"), /* @__PURE__ */ import_react.default.createElement("div", null, "\u767B\u5F55\u4E0E\u5B89\u5168", /* @__PURE__ */ import_react.default.createElement("small", null, "\u9A8C\u8BC1\u65B9\u5F0F\u3001\u9501\u5C4F\u58C1\u7EB8\u4E0E\u4F1A\u8BDD\u7BA1\u7406"))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-divider" }), /* @__PURE__ */ import_react.default.createElement("button", { className: "dpm-danger", role: "menuitem", disabled: busy, onClick: () => {
     close();
     setConfirm("shutdown");
   } }, /* @__PURE__ */ import_react.default.createElement(PowerIcon, null), /* @__PURE__ */ import_react.default.createElement("div", null, "\u5173\u673A", /* @__PURE__ */ import_react.default.createElement("small", null, "\u505C\u6B62 Harness \u670D\u52A1"))), (error || info?.checkError || info?.updateReason) && /* @__PURE__ */ import_react.default.createElement("p", { className: "dpm-warning", role: "status" }, error || (info?.checkError ? "\u7248\u672C\u68C0\u67E5\u5931\u8D25\uFF1A" + info.checkError : info.updateReason)), info?.platformNotice && /* @__PURE__ */ import_react.default.createElement("p", { className: "dpm-warning", role: "status" }, info.platformNotice)), document.body), confirm && (0, import_react_dom.createPortal)(/* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-mask", onClick: (e) => {
@@ -854,8 +913,19 @@ function PowerOverlay() {
   }, () => snapshot);
   const overlay = (0, import_react.useRef)(null);
   (0, import_react.useEffect)(() => {
-    if (state2.action) overlay.current?.focus();
-  }, [state2.action]);
+    const abort = new AbortController();
+    fetch(BASE + "/health", { cache: "no-store", redirect: "manual", signal: abort.signal }).then(async (res) => {
+      if (res.ok) {
+        const info = await res.json();
+        if (!abort.signal.aborted) resumeUpdate(info);
+      }
+    }).catch(() => {
+    });
+    return () => abort.abort();
+  }, []);
+  (0, import_react.useEffect)(() => {
+    if (state2.action && !state2.hidden) overlay.current?.focus();
+  }, [state2.action, state2.hidden]);
   (0, import_react.useEffect)(() => {
     if (!state2.operationId || state2.error) return;
     let cancelled = false;
@@ -871,17 +941,23 @@ function PowerOverlay() {
           return;
         }
         if (!res.ok) throw new Error("Service unavailable");
-        downSince = null;
         const info = await res.json();
+        downSince = null;
+        if (cancelled) return;
         if (info.operation?.id === state2.operationId) {
-          if (info.operation.phase === "failed") {
-            publish({ error: info.operation.error });
+          const { phase, error } = info.operation;
+          if (phase === "failed") {
+            publish({ error: error || "\u670D\u52A1\u64CD\u4F5C\u5931\u8D25" });
             return;
           }
-          publish({ phase: info.operation.phase });
-        }
-        if (state2.action !== "shutdown" && info.instanceId !== state2.original) {
-          window.location.reload();
+          if (phase === "done" && state2.action !== "shutdown") {
+            if (info.instanceId !== state2.original) window.location.reload();
+            else publish({ action: null, operationId: null });
+            return;
+          }
+          publish({ phase });
+        } else {
+          publish({ error: "\u63A7\u5236\u670D\u52A1\u5DF2\u66F4\u6362\u4EFB\u52A1\u8BB0\u5F55\uFF0C\u8BF7\u8FD4\u56DE\u7535\u6E90\u83DC\u5355\u67E5\u770B\u6700\u65B0\u72B6\u6001\u3002" });
           return;
         }
       } catch {
@@ -892,7 +968,7 @@ function PowerOverlay() {
           return;
         }
       }
-      if (Date.now() - state2.startedAt > 72e4) {
+      if (downSince && Date.now() - downSince > 72e4) {
         publish({ error: "\u7B49\u5F85\u8D85\u65F6\uFF0C\u8BF7\u68C0\u67E5\u670D\u52A1\u5668\u670D\u52A1\u72B6\u6001\u3002" });
         return;
       }
@@ -904,7 +980,7 @@ function PowerOverlay() {
       clearTimeout(timer);
     };
   }, [state2.operationId, state2.error]);
-  if (!state2.action) return null;
+  if (!state2.action || state2.hidden) return null;
   return (0, import_react_dom.createPortal)(/* @__PURE__ */ import_react.default.createElement(
     "div",
     {
@@ -922,9 +998,61 @@ function PowerOverlay() {
       }
     },
     /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-halo" }),
-    /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-transition" }, state2.phase !== "off" && !state2.error && /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-spinner", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map((i) => /* @__PURE__ */ import_react.default.createElement("span", { key: i, style: { "--i": i } }))), state2.phase === "off" && /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-off-icon" }, /* @__PURE__ */ import_react.default.createElement(PowerIcon, null)), /* @__PURE__ */ import_react.default.createElement("h1", { id: "dpm-transition-title" }, state2.error ? "\u64CD\u4F5C\u672A\u5B8C\u6210" : state2.phase === "off" ? "Harness \u670D\u52A1\u5DF2\u505C\u6B62\u54CD\u5E94" : titles[state2.action]), /* @__PURE__ */ import_react.default.createElement("p", { role: "status", "aria-live": "polite" }, state2.error || (state2.phase === "off" ? "\u8BF7\u5728\u670D\u52A1\u5668\u4E0A\u542F\u52A8\u670D\u52A1\u540E\uFF0C\u91CD\u65B0\u8BBF\u95EE\u6B64\u9875\u9762\u3002" : phases[state2.phase] || "\u8BF7\u7A0D\u5019\uFF0C\u6B63\u5728\u8FDE\u63A5\u670D\u52A1")), !state2.error && state2.phase !== "off" && /* @__PURE__ */ import_react.default.createElement("small", null, state2.action === "shutdown" ? "\u4F1A\u8BDD\u6B63\u5728\u5B89\u5168\u4FDD\u5B58" : "\u5B8C\u6210\u540E\u5C06\u81EA\u52A8\u6062\u590D\u8BBF\u95EE\uFF1B\u82E5\u767B\u5F55\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55"), state2.error && /* @__PURE__ */ import_react.default.createElement("button", { className: "dpm-back", onClick: () => publish({ action: null, operationId: null }) }, "\u8FD4\u56DE\u9875\u9762")),
+    /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-transition" }, state2.phase !== "off" && !state2.error && /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-spinner", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map((i) => /* @__PURE__ */ import_react.default.createElement("span", { key: i, style: { "--i": i } }))), state2.phase === "off" && /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-off-icon" }, /* @__PURE__ */ import_react.default.createElement(PowerIcon, null)), /* @__PURE__ */ import_react.default.createElement("h1", { id: "dpm-transition-title" }, state2.error ? "\u64CD\u4F5C\u672A\u5B8C\u6210" : state2.phase === "off" ? "Harness \u670D\u52A1\u5DF2\u505C\u6B62\u54CD\u5E94" : titles[state2.action]), /* @__PURE__ */ import_react.default.createElement("p", { role: "status", "aria-live": "polite" }, state2.error || (state2.phase === "off" ? "\u8BF7\u5728\u670D\u52A1\u5668\u4E0A\u542F\u52A8\u670D\u52A1\u540E\uFF0C\u91CD\u65B0\u8BBF\u95EE\u6B64\u9875\u9762\u3002" : phases[state2.phase] || "\u8BF7\u7A0D\u5019\uFF0C\u6B63\u5728\u8FDE\u63A5\u670D\u52A1")), !state2.error && state2.phase !== "off" && /* @__PURE__ */ import_react.default.createElement("small", null, state2.action === "shutdown" ? "\u4F1A\u8BDD\u6B63\u5728\u5B89\u5168\u4FDD\u5B58" : "\u5B8C\u6210\u540E\u5C06\u81EA\u52A8\u6062\u590D\u8BBF\u95EE\uFF1B\u82E5\u767B\u5F55\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55"), state2.action === "update" && state2.operationId && !state2.error && /* @__PURE__ */ import_react.default.createElement("button", { className: "dpm-back", onClick: () => {
+      publish({ hidden: true });
+      document.querySelector(".dpm-trigger")?.focus();
+    } }, "\u8FD4\u56DE\u5DE5\u4F5C\u533A"), state2.error && /* @__PURE__ */ import_react.default.createElement("button", { className: "dpm-back", onClick: () => publish({ action: null, operationId: null }) }, "\u8FD4\u56DE\u9875\u9762")),
     /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-overlay-brand" }, /* @__PURE__ */ import_react.default.createElement(PowerIcon, null), " DEEPSEEK HARNESS")
   ), document.body);
+}
+function UpdatePreference() {
+  const [enabled, setEnabled] = (0, import_react.useState)(null);
+  const [error, setError] = (0, import_react.useState)(null);
+  const [saving, setSaving] = (0, import_react.useState)(false);
+  const pending = (0, import_react.useRef)(false);
+  (0, import_react.useEffect)(() => {
+    const abort = new AbortController();
+    fetch(BASE + "/preference", { cache: "no-store", redirect: "manual", signal: abort.signal }).then(async (res) => {
+      if (!res.ok) throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u66F4\u65B0\u8BBE\u7F6E");
+      const preference = await res.json();
+      if (!abort.signal.aborted) setEnabled(preference.enabled === true);
+    }).catch((error2) => {
+      if (!abort.signal.aborted) setError(error2.message);
+    });
+    return () => abort.abort();
+  }, []);
+  async function change(checked) {
+    if (pending.current) return;
+    pending.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      const { csrf } = await session();
+      const res = await fetch(BASE + "/preference", {
+        method: "POST",
+        redirect: "manual",
+        headers: { "Content-Type": "application/json", "X-DSH-Power-Token": csrf },
+        body: JSON.stringify({ enabled: checked })
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "\u65E0\u6CD5\u4FDD\u5B58\u66F4\u65B0\u8BBE\u7F6E");
+      setEnabled(result.enabled === true);
+    } catch (error2) {
+      setError(error2.message);
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
+  return /* @__PURE__ */ import_react.default.createElement("div", { className: "dpm-setting" }, /* @__PURE__ */ import_react.default.createElement("label", null, /* @__PURE__ */ import_react.default.createElement("span", null, "\u81EA\u52A8\u68C0\u67E5 Harness \u65B0\u7248\u672C"), /* @__PURE__ */ import_react.default.createElement(
+    "input",
+    {
+      type: "checkbox",
+      disabled: enabled === null || saving,
+      checked: enabled === true,
+      onChange: (event) => void change(event.target.checked)
+    }
+  )), /* @__PURE__ */ import_react.default.createElement("small", null, "\u5F00\u542F\u540E\u5728\u540E\u53F0\u4E0B\u8F7D\u5E76\u9A8C\u8BC1\u65B0\u7248\u672C\u3002\u51C6\u5907\u5C31\u7EEA\u540E\uFF0C\u4ECE\u7535\u6E90\u83DC\u5355\u70B9\u51FB\u201C\u66F4\u65B0\u5E76\u91CD\u542F\u201D\u5B8C\u6210\u5B89\u88C5\u3002"), error && /* @__PURE__ */ import_react.default.createElement("p", { role: "alert" }, error));
 }
 function apply(ctx) {
   ctx.effect(() => {
@@ -937,6 +1065,11 @@ function apply(ctx) {
     };
   });
   ctx.effect(() => mountReloadNotice());
+  ctx.slots.inject("settings.general.item", () => ctx.slots.register({
+    name: "settings.general.item",
+    id: "dsh-lifecycle-update-check",
+    order: 96
+  }, UpdatePreference));
   const openSecurity = () => ctx.layout.selectPanel("dsh-lifecycle-security");
   const PowerEntry = (props) => /* @__PURE__ */ import_react.default.createElement(PowerMenu, { ...props, openSecurity });
   function SecurityPanel() {

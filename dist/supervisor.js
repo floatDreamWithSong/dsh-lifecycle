@@ -2020,7 +2020,7 @@ var require_semver2 = __commonJS({
 
 // src/supervisor/index.js
 import http from "node:http";
-import { readFile as readFile2, chmod } from "node:fs/promises";
+import { readFile as readFile2, chmod as chmod2 } from "node:fs/promises";
 
 // src/supervisor/launchd.js
 import net from "node:net";
@@ -2033,7 +2033,7 @@ function localHealthHost(host) {
 }
 
 // src/supervisor/controller.js
-import { readFile, mkdir, rename, chown } from "node:fs/promises";
+import { readFile, mkdir, rename, chown, rm, readdir, realpath, writeFile, lstat, chmod } from "node:fs/promises";
 import path2 from "node:path";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
@@ -2087,50 +2087,180 @@ async function windowsPortsClosed(healthUrl) {
 // src/supervisor/controller.js
 var exec = promisify(execFile);
 var pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function shortError(error) {
+  const text = String(error.message).replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
+  if (Buffer.byteLength(text) <= 640) return text;
+  const bytes = Buffer.from(text);
+  return bytes.subarray(0, 300).toString() + " \u2026 " + bytes.subarray(-300).toString();
+}
 var Controller = class {
   constructor(config2, execute = exec, getPublished = publishedVersion) {
     this.config = config2;
     this.execute = execute;
     this.getPublished = getPublished;
     this.operation = null;
-    this.check = null;
-    this.checking = null;
+    this.enabled = false;
+    this.preparation = { phase: "disabled", target: null, error: null };
+    this.preparing = Promise.resolve();
+    this.job = null;
+    this.prepared = null;
+    this.checkedAt = 0;
   }
   /** Read the version from the actual managed install, never from client input. */
   async installedVersion() {
     const manifest = await readFile(this.config.sourceManifest || path2.join(this.config.installRoot, "node_modules/@deepseek-ai/dsh/package.json"), "utf8");
     return JSON.parse(manifest).version;
   }
-  /** Cache registry checks for ten minutes; a failed check is explicit and retryable. */
-  async status(forceRefresh = false) {
+  /** A local status read never waits for registry access or an npm process. */
+  async status(refresh = false) {
+    if (refresh && this.enabled) this.prepare(true, true);
     const current = await this.installedVersion();
-    const platformNotice = this.config.backend === "windows" ? "Windows\uFF1A\u505C\u6B62\u6574\u4E2A\u6258\u7BA1\u8FDB\u7A0B\u6811\uFF0C\u8FD0\u884C\u4E2D\u7684\u4EFB\u52A1\u4F1A\u4E2D\u65AD" : void 0;
-    if (this.config.sourceManifest) return {
-      current,
-      update: null,
-      updateSupported: false,
-      updateReason: this.config.updateReason || "\u6E90\u7801\u6784\u5EFA\uFF1A\u8BF7\u901A\u8FC7\u6E90\u7801\u5DE5\u4F5C\u6D41\u66F4\u65B0",
-      operation: this.operation,
-      platformNotice
-    };
-    if (forceRefresh || !this.check || Date.now() - this.check.checkedAt > 6e5) {
-      this.checking ??= this.getPublished(this.config.channel).then((latest) => {
-        this.check = { latest, checkedAt: Date.now(), checkError: null };
-      }).catch((error) => {
-        this.check = { latest: null, checkedAt: Date.now(), checkError: error.message };
-      }).finally(() => {
-        this.checking = null;
-      });
-      await this.checking;
-    }
+    const ready = this.enabled && this.preparation.phase === "ready" && this.prepared?.base === current;
     return {
       current,
-      ...this.check,
       channel: this.config.channel,
-      update: this.check.latest ? availableUpdate(current, this.check.latest) : null,
+      update: ready ? this.prepared.target : null,
+      updateReady: Boolean(ready),
+      updateSupported: !this.config.sourceManifest,
+      updateReason: this.config.sourceManifest ? this.config.updateReason || "\u6E90\u7801\u6784\u5EFA\uFF1A\u8BF7\u901A\u8FC7\u6E90\u7801\u5DE5\u4F5C\u6D41\u66F4\u65B0" : void 0,
       operation: this.operation,
-      platformNotice
+      preparation: { ...this.preparation },
+      platformNotice: this.config.backend === "windows" ? "Windows\uFF1A\u505C\u6B62\u6574\u4E2A\u6258\u7BA1\u8FDB\u7A0B\u6811\uFF0C\u8FD0\u884C\u4E2D\u7684\u4EFB\u52A1\u4F1A\u4E2D\u65AD" : void 0
     };
+  }
+  /** Apply the saved opt-in immediately, serializing staging/cleanup outside the HTTP request. */
+  prepare(enabled, force = false) {
+    if (typeof enabled !== "boolean") throw new Error("Expected a boolean preparation preference");
+    if (this.config.sourceManifest) return this.preparation;
+    const changed = this.enabled !== enabled;
+    this.enabled = enabled;
+    if (this.operation?.action === "update" && !["done", "failed"].includes(this.operation.phase)) {
+      if (!enabled) this.preparation = { phase: "disabled", target: null, error: null };
+      return this.preparation;
+    }
+    if (!changed && (this.job || !enabled && this.checkedAt || !force && Date.now() - this.checkedAt < 6e5)) return this.preparation;
+    this.job?.abort();
+    const job = new AbortController();
+    this.job = job;
+    if (!enabled) this.prepared = null;
+    this.preparation = this.prepared ? { phase: "ready", target: this.prepared.target, error: null } : { phase: enabled ? "checking" : "disabled", target: null, error: null };
+    const progress = this.preparation;
+    this.preparing = this.preparing.then(async () => {
+      if (job.signal.aborted) return;
+      try {
+        await this.preparePackage(enabled, progress, job.signal);
+      } catch (error) {
+        if (!job.signal.aborted) {
+          this.prepared = null;
+          progress.phase = "failed";
+          progress.error = shortError(error);
+          console.error("Update preparation failed", error);
+        }
+      } finally {
+        if (this.job === job) {
+          this.job = null;
+          this.checkedAt = Date.now();
+        }
+      }
+    });
+    return progress;
+  }
+  /** Maintain a single recoverable cache owned by this configured deployment. */
+  async preparePackage(enabled, progress, signal) {
+    const root = this.config.installRoot;
+    const cache = root + ".dsh-lifecycle-cache";
+    const marker = path2.join(cache, "owner");
+    const stage = path2.join(cache, "package");
+    const receipt = path2.join(cache, "ready.json");
+    if (enabled) await mkdir(cache, { recursive: true, mode: 448 });
+    let info;
+    try {
+      info = await lstat(cache);
+    } catch (error) {
+      if (error.code === "ENOENT" && !enabled) return;
+      throw error;
+    }
+    if (!info.isDirectory() || process.getuid && info.uid !== process.getuid()) throw new Error("Unexpected update cache owner");
+    let owner;
+    try {
+      owner = await readFile(marker, "utf8");
+    } catch (error) {
+      if (error.code !== "ENOENT" || process.getuid && info.mode & 63 || (await readdir(cache)).length) throw error;
+      await writeFile(marker, root, { flag: "wx", mode: 384 });
+      owner = root;
+    }
+    if (owner !== root) throw new Error("Unexpected update cache owner");
+    if (!enabled) {
+      await rm(cache, { recursive: true });
+      return;
+    }
+    if (!["launchd", "windows"].includes(this.config.backend)) await chmod(cache, 457);
+    const base = await this.installedVersion();
+    const channel = this.config.channel;
+    let saved;
+    try {
+      saved = JSON.parse(await readFile(receipt, "utf8"));
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    signal.throwIfAborted();
+    const compatible = saved?.base === base && saved.channel === channel && availableUpdate(base, saved.target);
+    if (compatible) {
+      if (this.prepared?.target !== saved.target || this.prepared.base !== base || this.prepared.channel !== channel) {
+        progress.phase = "validating";
+        progress.target = saved.target;
+        this.prepared = null;
+        try {
+          await this.validateStage(stage, saved.target, signal);
+          signal.throwIfAborted();
+          this.prepared = { stage, base, channel, target: saved.target, receipt };
+        } catch (error) {
+          signal.throwIfAborted();
+          await rm(receipt, { force: true });
+          await rm(stage, { recursive: true, force: true });
+          throw error;
+        }
+      }
+      progress.phase = "ready";
+      progress.target = saved.target;
+    } else {
+      this.prepared = null;
+      progress.phase = "checking";
+      progress.target = null;
+    }
+    let target;
+    try {
+      target = availableUpdate(base, await this.getPublished(channel));
+    } catch (error) {
+      if (!this.prepared || signal.aborted) throw error;
+      progress.error = shortError(error);
+      console.error("Cannot refresh prepared update metadata", error);
+      return;
+    }
+    signal.throwIfAborted();
+    if (this.prepared && target === this.prepared.target) return;
+    this.prepared = null;
+    progress.target = target;
+    progress.phase = target ? "downloading" : "current";
+    try {
+      await rm(receipt, { force: true });
+      await rm(stage, { recursive: true, force: true });
+      if (!target) return;
+      await this.download(stage, target, signal);
+      signal.throwIfAborted();
+      progress.phase = "validating";
+      await this.validateStage(stage, target, signal);
+      signal.throwIfAborted();
+      await writeFile(receipt + ".tmp", JSON.stringify({ base, channel, target }), { mode: 384 });
+      await rename(receipt + ".tmp", receipt);
+      signal.throwIfAborted();
+      this.prepared = { stage, base, channel, target, receipt };
+      progress.phase = "ready";
+    } catch (error) {
+      await rm(receipt, { force: true });
+      await rm(stage, { recursive: true, force: true });
+      throw error;
+    }
   }
   /** Claim an operation before returning HTTP 202; duplicate requests cannot race. */
   async accept(action, target) {
@@ -2138,18 +2268,14 @@ var Controller = class {
     if (action === "takeover" && this.config.backend !== "windows") throw new Error("Takeover requires Windows");
     if (action === "update" && this.config.sourceManifest) throw new Error("Source builds must be updated through their source workflow");
     if (this.operation && !["done", "failed"].includes(this.operation.phase)) throw new Error("Another power operation is running");
+    if (action === "update" && (!this.enabled || this.preparation.phase !== "ready" || !target || target !== this.prepared?.target)) {
+      throw new Error("No validated prepared update is available for this target");
+    }
     this.operation = { id: randomUUID(), action, phase: "accepted", startedAt: Date.now(), error: null };
     if (action === "update") {
-      try {
-        const current = await this.installedVersion();
-        const latest = await this.getPublished(this.config.channel);
-        if (typeof target !== "string" || target !== availableUpdate(current, latest)) throw new Error("The offered update changed or no update is available; reopen the menu");
-        this.operation.target = target;
-      } catch (error) {
-        this.operation.phase = "failed";
-        this.operation.error = error.message;
-        throw error;
-      }
+      this.job?.abort();
+      this.operation.target = target;
+      this.preparation = { phase: "activating", target, error: null };
     }
     return { ...this.operation };
   }
@@ -2169,11 +2295,29 @@ var Controller = class {
         await this.service(op.action === "shutdown" ? "stop" : "restart");
         if (op.action === "restart") await this.waitReady();
       }
-      op.phase = "done";
     } catch (error) {
-      op.phase = "failed";
-      op.error = error.message;
+      op.error = shortError(error);
       console.error("Power operation failed", op.id, error);
+    } finally {
+      if (op.action === "update") {
+        const previous = this.prepared;
+        this.prepared = null;
+        if (previous) {
+          try {
+            await rm(previous.receipt, { force: true });
+            await rm(previous.stage, { recursive: true, force: true });
+          } catch (error) {
+            console.error("Update staging cleanup failed", error);
+          }
+        }
+        this.checkedAt = Date.now();
+        this.preparation = {
+          phase: this.enabled ? op.error ? "failed" : "current" : "disabled",
+          target: null,
+          error: this.enabled ? op.error : null
+        };
+      }
+      op.phase = op.error ? "failed" : "done";
     }
   }
   /** Control the single configured service through its owning OS manager, without a shell. */
@@ -2227,51 +2371,66 @@ var Controller = class {
     }
     throw new Error("Harness did not become ready within 60 seconds");
   }
-  /** Stage and validate a pinned npm release before stopping the current service. */
+  /** Populate staging using the Harness account and preserve npm's verified local cache. */
+  async download(stage, target, signal) {
+    const c = this.config;
+    const args = [
+      "install",
+      "--prefix",
+      stage,
+      "--registry=https://registry.npmjs.org",
+      "--prefer-offline",
+      "--no-audit",
+      "--no-fund",
+      "@deepseek-ai/dsh@" + target
+    ];
+    const options = {
+      signal,
+      timeout: 36e5,
+      maxBuffer: 8 * 1024 * 1024,
+      windowsHide: true,
+      cwd: stage,
+      env: { ...process.env, HOME: c.home }
+    };
+    await mkdir(stage, { mode: 493 });
+    if (c.backend === "windows") return this.execute(c.node, [c.npmCli, ...args], options);
+    if (c.backend === "launchd") return this.execute(c.npm, args, options);
+    const uid = Number((await this.execute("/usr/bin/id", ["-u", c.user])).stdout.trim());
+    const gid = Number((await this.execute("/usr/bin/id", ["-g", c.user])).stdout.trim());
+    if (!Number.isInteger(uid) || uid <= 0 || !Number.isInteger(gid) || gid < 0) throw new Error("Updates require an unprivileged Harness account");
+    await chown(stage, uid, gid);
+    options.env.PATH = path2.dirname(c.node) + ":/usr/bin:/bin";
+    return this.execute("/usr/sbin/runuser", ["-u", c.user, "--", c.npm, ...args], options);
+  }
+  /** Validate the pinned package and its declared CLI before it can become actionable. */
+  async validateStage(stage, target, signal) {
+    const c = this.config;
+    const pkg = path2.join(stage, "node_modules/@deepseek-ai/dsh");
+    const manifest = JSON.parse(await readFile(path2.join(pkg, "package.json"), "utf8"));
+    const bin = typeof manifest.bin === "string" ? manifest.bin : manifest.bin?.dsh;
+    if (manifest.name !== "@deepseek-ai/dsh" || manifest.version !== target || typeof bin !== "string") throw new Error("Invalid staged Harness manifest");
+    const cli = await realpath(path2.resolve(pkg, bin));
+    const prefix = await realpath(stage) + path2.sep;
+    if (!cli.startsWith(prefix) || !cli.startsWith(await realpath(pkg) + path2.sep)) throw new Error("Staged CLI is outside the Harness package");
+    const options = { signal, timeout: 3e4, windowsHide: true, cwd: c.home };
+    if (!["launchd", "windows"].includes(c.backend)) {
+      const uid = Number((await this.execute("/usr/bin/id", ["-u", c.user])).stdout.trim());
+      if (!Number.isInteger(uid) || uid <= 0) throw new Error("Updates require an unprivileged Harness account");
+    }
+    const result = ["launchd", "windows"].includes(c.backend) ? await this.execute(c.node, [cli, "--version"], options) : await this.execute("/usr/sbin/runuser", ["-u", c.user, "--", c.node, cli, "--version"], options);
+    if (result.stdout.trim() !== target) throw new Error("Staged CLI version does not match the requested release");
+  }
+  /** Activate only a validated local package. No registry or install process is used here. */
   async update(op) {
     const c = this.config;
-    const stage = c.installRoot + ".staged-" + op.id;
+    const prepared = this.prepared;
     const backup = c.installRoot + ".backup-" + op.id;
-    op.phase = "downloading";
-    await mkdir(stage, { mode: 493 });
-    if (c.backend === "windows") {
-      await this.execute(
-        c.node,
-        [c.npmCli, "install", "--prefix", stage, "--registry=https://registry.npmjs.org", "--no-audit", "--no-fund", "@deepseek-ai/dsh@" + op.target],
-        { timeout: 6e5, maxBuffer: 8 * 1024 * 1024, windowsHide: true, cwd: stage, env: { ...process.env, HOME: c.home } }
-      );
-    } else if (c.backend === "launchd") {
-      await this.execute(
-        c.npm,
-        ["install", "--prefix", stage, "--registry=https://registry.npmjs.org", "--no-audit", "--no-fund", "@deepseek-ai/dsh@" + op.target],
-        { timeout: 6e5, maxBuffer: 8 * 1024 * 1024, cwd: stage, env: { ...process.env, HOME: c.home } }
-      );
-    } else {
-      const uid = Number((await this.execute("/usr/bin/id", ["-u", c.user])).stdout.trim());
-      const gid = Number((await this.execute("/usr/bin/id", ["-g", c.user])).stdout.trim());
-      await chown(stage, uid, gid);
-      await this.execute(
-        "/usr/sbin/runuser",
-        [
-          "-u",
-          c.user,
-          "--",
-          c.npm,
-          "install",
-          "--prefix",
-          stage,
-          "--registry=https://registry.npmjs.org",
-          "--no-audit",
-          "--no-fund",
-          "@deepseek-ai/dsh@" + op.target
-        ],
-        { timeout: 6e5, maxBuffer: 8 * 1024 * 1024, cwd: stage, env: { ...process.env, HOME: c.home, PATH: path2.dirname(c.node) + ":/usr/bin:/bin" } }
-      );
+    if (!prepared || !this.enabled || prepared.target !== op.target || await this.installedVersion() !== prepared.base) {
+      throw new Error("The prepared update is no longer applicable");
     }
-    op.phase = "validating";
-    const cli = path2.join(stage, "node_modules/@deepseek-ai/dsh/lib/bin.js");
-    const result = ["launchd", "windows"].includes(c.backend) ? await this.execute(c.node, [cli, "--version"], { timeout: 3e4, windowsHide: true, cwd: c.home }) : await this.execute("/usr/sbin/runuser", ["-u", c.user, "--", c.node, cli, "--version"], { timeout: 3e4, cwd: c.home });
-    if (result.stdout.trim() !== op.target) throw new Error("Staged CLI version does not match the requested release");
+    const { stage } = prepared;
+    await this.validateStage(stage, op.target);
+    if (!this.enabled) throw new Error("Update preparation was disabled");
     op.phase = "restarting";
     await this.service("stop");
     let backedUp = false;
@@ -2298,7 +2457,6 @@ var Controller = class {
       await this.waitReady();
       throw new Error("Update failed; previous install restored: " + error.message);
     }
-    this.check = null;
   }
 };
 
@@ -2330,12 +2488,12 @@ function powerPaths(platform = process.platform, home = os2.homedir(), localAppD
 }
 
 // src/utils/unix-socket.js
-import { lstat, unlink } from "node:fs/promises";
+import { lstat as lstat2, unlink } from "node:fs/promises";
 import net3 from "node:net";
 async function prepareSocket(socketPath) {
   let stat;
   try {
-    stat = await lstat(socketPath);
+    stat = await lstat2(socketPath);
   } catch (error) {
     if (error.code === "ENOENT") return;
     throw error;
@@ -2391,9 +2549,13 @@ var control = new Controller(config);
 var server = http.createServer(async (req, res) => {
   try {
     if (config.backend === "windows" && !authorizedWindowsControl(req.headers["x-dsh-controller-token"], config.controlToken)) return json(res, 403, { error: "Invalid controller credential" });
-    if (req.url === "/health" && req.method === "GET") return json(res, 200, { operation: control.operation });
+    if (req.url === "/health" && req.method === "GET") return json(res, 200, { operation: control.operation, preparation: control.preparation });
     if (req.url === "/status" && req.method === "GET") return json(res, 200, await control.status());
     if (req.url === "/refresh" && req.method === "POST") return json(res, 200, await control.status(true));
+    if (req.url === "/prepare" && req.method === "POST") {
+      const { enabled } = await readJson(req);
+      return json(res, 202, { preparation: control.prepare(enabled) });
+    }
     if (req.url === "/action" && req.method === "POST") {
       const body = await readJson(req);
       const op = await control.accept(body.action, body.target);
@@ -2409,6 +2571,6 @@ var server = http.createServer(async (req, res) => {
 });
 if (config.backend !== "windows") await prepareSocket(config.socket);
 server.listen(config.socket, async () => {
-  if (config.backend !== "windows") await chmod(config.socket, config.backend === "launchd" ? 384 : 432);
+  if (config.backend !== "windows") await chmod2(config.socket, config.backend === "launchd" ? 384 : 432);
   console.log("Power supervisor listening on", config.socket);
 });

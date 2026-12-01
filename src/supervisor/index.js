@@ -31,9 +31,13 @@ const control = new Controller(config);
 const server = http.createServer(async (req, res) => {
   try {
     if (config.backend === 'windows' && !authorizedWindowsControl(req.headers['x-dsh-controller-token'], config.controlToken)) return json(res, 403, { error: 'Invalid controller credential' });
-    if (req.url === '/health' && req.method === 'GET') return json(res, 200, { operation: control.operation });
+    if (req.url === '/health' && req.method === 'GET') return json(res, 200, { operation: control.operation, preparation: control.preparation });
     if (req.url === '/status' && req.method === 'GET') return json(res, 200, await control.status());
     if (req.url === '/refresh' && req.method === 'POST') return json(res, 200, await control.status(true));
+    if (req.url === '/prepare' && req.method === 'POST') {
+      const { enabled } = await readJson(req);
+      return json(res, 202, { preparation: control.prepare(enabled) });
+    }
     if (req.url === '/action' && req.method === 'POST') {
       const body = await readJson(req);
       const op = await control.accept(body.action, body.target);

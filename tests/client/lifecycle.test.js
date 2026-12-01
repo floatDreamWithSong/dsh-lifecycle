@@ -215,3 +215,99 @@ test('power security action opens a native main panel with independent tabs and 
   await page.setViewportSize({width:390,height:844});await expect(page.getByRole('heading',{name:'锁屏壁纸',exact:true})).toBeInViewport();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:'test-results/security-mobile.png'});
   await page.getByRole('button',{name:'返回工作空间',exact:true}).click();await expect(page.getByTestId('conversation-content')).toBeVisible();
 });
+
+test('power menu waits for a prepared and enabled update and rechecks on reopen', async ({ page, request }) => {
+  await reset(request); await login(page);
+  const info = { installed: true, current: '1.0.0', update: '1.1.0', updateEnabled: true, updateReady: false,
+    preparation: { target: '1.1.0', phase: 'downloading' } };
+  await page.route('**/power/status', route => route.fulfill({ json: info }));
+  const trigger = page.getByRole('button', { name: '电源', exact: true });
+  const update = page.getByRole('menuitem', { name: /更新并重启/ });
+  await trigger.click();
+  await expect(page.getByRole('menu')).toContainText('下载');
+  await expect(update).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: /重新启动/ })).toBeEnabled();
+  info.preparation.phase = 'validating';
+  await expect(page.getByRole('menu')).toContainText('检查新版本');
+  Object.assign(info, { preparation: { phase: 'ready', target: '1.1.0' }, updateReady: true });
+  await expect(update).toBeEnabled();
+  await trigger.click(); info.updateEnabled = false; await trigger.click();
+  await expect(update).toHaveCount(0);
+});
+
+test('fresh page resumes an update and reports rollback failure even when the instance changes', async ({ page, request }) => {
+  await reset(request); await login(page);
+  const operation = { id: 'op-42', action: 'update', target: '1.1.0', phase: 'restarting', startedAt: Date.now() };
+  const info = { instanceId: 'old', operation };
+  let actionPosts = 0;
+  page.on('request', request => { if (request.url().endsWith('/power/action')) actionPosts++; });
+  await page.route('**/power/health', route => route.fulfill({ json: info }));
+  await page.route('**/power/status', route => route.fulfill({ json: { installed: true, current: '1.0.0', ...info } }));
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: '正在更新 DeepSeek Harness' })).toBeVisible();
+  await page.getByRole('button', { name: '返回工作区' }).click();
+  await page.getByRole('button', { name: '电源', exact: true }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toContainText('后台正在更新');
+  await expect(menu).toContainText('正在重新启动服务');
+  await expect(menu.getByRole('menuitem', { name: /重新启动/ }).first()).toBeDisabled();
+  await menu.getByRole('menuitem', { name: '查看进度' }).click();
+  await expect(page.getByRole('dialog', { name: '正在更新 DeepSeek Harness' })).toBeVisible();
+  expect(actionPosts).toBe(0);
+  Object.assign(info, { instanceId: 'recovered' }); operation.phase = 'rolling-back';
+  await expect(page.getByRole('dialog')).toContainText('正在恢复原版本');
+  Object.assign(operation, { phase: 'failed', error: '升级健康检查失败，已恢复原版本' });
+  await expect(page.getByRole('dialog')).toContainText(operation.error);
+  await page.getByRole('button', { name: '返回页面' }).click();
+  await page.reload();
+  await page.route('**/power/status', route => route.fulfill({ json: { installed: true, current: '1.0.0', ...info } }));
+  await page.getByRole('button', { name: '电源', exact: true }).click();
+  await expect(page.getByRole('menu')).toContainText(operation.error);
+});
+
+test('General settings reads and saves the authenticated Harness upgrade preference', async ({ page, request }) => {
+  await reset(request); await login(page);
+  let enabled = false;
+  await page.route('**/power/session', route => route.fulfill({ json: { csrf: 'preference-test' } }));
+  await page.route('**/power/preference', route => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().headers()['x-dsh-power-token']).toBe('preference-test');
+      enabled = route.request().postDataJSON().enabled;
+    }
+    return route.fulfill({ json: { enabled } });
+  });
+  const settings = page.getByRole('button', { name: '通用设置' });
+  await settings.click();
+  const toggle = page.getByRole('checkbox', { name: '自动检查 Harness 新版本' });
+  await expect(toggle).toBeEnabled(); await expect(toggle).not.toBeChecked();
+  await toggle.click(); await expect(toggle).toBeChecked();
+  await page.reload(); await settings.click(); await expect(toggle).toBeChecked();
+  await toggle.click(); await expect(toggle).not.toBeChecked();
+  expect(enabled).toBe(false);
+});
+
+test('conflicting update clicks follow the accepted operation and reload only after verified success', async ({ page, request }) => {
+  await reset(request); await login(page);
+  const operation = { id: 'active', action: 'update', target: '1.1.0', phase: 'restarting' };
+  let posts = 0, instanceId = 'old';
+  const status = { installed: true, current: '1.0.0', update: '1.1.0', updateEnabled: true, updateReady: true };
+  await page.route('**/power/status', route => route.fulfill({ json: status }));
+  await page.route('**/power/session', route => route.fulfill({ json: { csrf: 'local-test', instanceId } }));
+  await page.route('**/power/health', route => route.fulfill({ json: { operation, instanceId } }));
+  await page.route('**/power/action', route => {
+    posts++;
+    return route.fulfill({ status: 409, json: { operation, instanceId, error: '后台已有电源任务进行中' } });
+  });
+  await page.getByRole('button', { name: '电源', exact: true }).click();
+  await page.getByRole('menuitem', { name: /更新并重启/ }).evaluate(el => { el.click(); el.click(); });
+  await expect(page.getByRole('dialog')).toContainText('正在重新启动服务');
+  expect(posts).toBe(1);
+  let reloads = 0; page.on('framenavigated', frame => { if (frame === page.mainFrame()) reloads++; });
+  instanceId = 'new'; operation.phase = 'rolling-back';
+  await expect(page.getByRole('dialog')).toContainText('正在恢复原版本');
+  expect(reloads).toBe(0);
+  operation.phase = 'done';
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(reloads).toBe(1);
+  await expect(page.getByTestId('conversation-content')).toBeVisible();
+});

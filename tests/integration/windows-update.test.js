@@ -13,7 +13,7 @@ const configPath = process.env.DSH_LIFECYCLE_UPDATE_TEST_CONFIG;
 
 test('real Windows npm update restores an unbootable release, then upgrades through the power menu', {
   skip: process.platform !== 'win32' || !configPath,
-  timeout: 600000,
+  timeout: 2 * 3600000 + 180000,
 }, async t => {
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
   assert.equal(config.backend, 'windows');
@@ -50,24 +50,37 @@ test('real Windows npm update restores an unbootable release, then upgrades thro
   const current = (await controlRequest('GET', '/status')).current;
   const target = await publishedVersion(config.channel);
   assert.notEqual(current, target, 'Install an older release before running the update smoke');
+  const setPreference = enabled => page.evaluate(async enabled => {
+    const base = '/api/dsh-lifecycle/power';
+    const session = await (await fetch(base + '/session')).json();
+    const response = await fetch(base + '/preference', { method: 'POST', headers: {
+      'Content-Type': 'application/json', 'X-DSH-Power-Token': session.csrf,
+    }, body: JSON.stringify({ enabled }) });
+    if (!response.ok) throw new Error('Preference HTTP ' + response.status);
+  }, enabled);
+  await setPreference(false);
   const execute = promisify(execFile);
+  let validations = 0;
   const fault = new Controller(config, async (command, args, options) => {
     const result = await execute(command, args, options);
-    if (args.at(-1) === '--version') {
+    if (args.at(-1) === '--version' && ++validations === 2) {
       const stagedCli = args[0];
-      assert.ok(stagedCli.startsWith(config.installRoot + '.staged-'));
-      assert.equal(path.basename(stagedCli), 'bin.js');
+      assert.ok(stagedCli.startsWith(path.join(config.installRoot + '.dsh-lifecycle-cache', 'package') + path.sep));
       // Fault injection only in the disposable staged tree, after actual npm/version validation.
       writeFileSync(stagedCli, 'process.exit(42);\n');
     }
     return result;
   });
+  fault.prepare(true); await fault.preparing;
+  assert.equal((await fault.status()).update, target, fault.preparation.error);
   await fault.accept('update', target);await fault.run();
   assert.equal(fault.operation.phase, 'failed');
   assert.match(fault.operation.error, /previous install restored/);
   assert.equal(await fault.installedVersion(), current);
   assert.equal((await page.request.get(base + '/api/dsh-lifecycle/power/session')).status(), 200);
   await page.goto(base);
+  await setPreference(true);
+  await expect.poll(async () => (await controlRequest('GET', '/status')).update, { timeout: 3600000, intervals: [2000] }).toBe(target);
   await page.getByRole('button', { name: '电源', exact: true }).click();
   await page.getByRole('menuitem', { name: /更新并重启/ }).click();
   await expect.poll(async () => {
